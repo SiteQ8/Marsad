@@ -34,6 +34,10 @@ Most vulnerability programs drown in scanner output. A Nessus export lists 4,000
 |---|---|
 | ![Assets](docs/screenshots/04-assets.png) | ![Live backend](docs/screenshots/05-live-backend.png) |
 
+## Demo data
+
+The [GitHub Pages build](https://siteq8.github.io/Marsad/) runs without a backend and shows a hardcoded sample dataset that only shows how the tool works. Every organisation, host and domain in it is fictional. With the backend running, Marsad shows the scans you import.
+
 ## Architecture
 
 ```
