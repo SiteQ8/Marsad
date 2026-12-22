@@ -115,10 +115,10 @@ If you find a security problem in Marsad, write to Site@hotmail.com and please d
 
 Marsad is by [Ali AlEnezi](https://3li.info), a senior security architect in Kuwait who leads security architecture at one of the largest financial institutions in the country and chairs cybersecurity risk committees in the financial sector in Kuwait and the Arabian Gulf.
 
-Its information is used to update his textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/). When the way the tool ranks findings changes, or a time limit proves wrong in practice, the pages of the book on managing findings to closure are checked against it. It adds:
+Its information is used to update his textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/). The time limits and the ranking are tested by practice. What proves wrong is corrected in the tool, and in the pages of the book on managing findings to closure. It adds:
 
 - One vulnerability on two machines: why it scores 100 on the shop server and 52.5 on a test machine (chapter 5, Principles of Security Engineering and Risk)
-- An exercise with a made up company and 36 findings: what gets fixed this week (chapter 19, Security Operations, Threat Intelligence and Incident Response)
+- An exercise with a made-up company and 36 findings: what gets fixed this week (chapter 19, Security Operations, Threat Intelligence and Incident Response)
 - How long a fix may take, from 7 days for a critical vulnerability to 180 for a low one (chapter 20, Offensive Security and Assurance)
 - The life of a finding from the day it is seen to the day it is closed, and who may accept the risk (chapter 20, Offensive Security and Assurance)
 
@@ -138,7 +138,7 @@ The [About page](https://siteq8.github.io/Marsad/about/) shows where each of the
 
 تستخدم معلومات الأداة في تحديث كتابه [«المرجع الخليجي الشامل في الأمن السيبراني»](https://gulfcyber.3li.info/).
 
-حين تتغير طريقة حساب الأولوية في الأداة، أو يظهر في التجربة أن مهلة من مهل الإصلاح لا تناسب الواقع، يراجع عليها قسم إدارة الثغرات والتحديثات في الكتاب.
+مهل الإصلاح وطريقة حساب الأولوية تختبرهما التجربة، فما لا يناسب الواقع منهما يعدل في الأداة وفي قسم إدارة الثغرات والتحديثات في الكتاب.
 
 - ثغرة واحدة على جهازين: لماذا تأخذ 100 على خادم المتجر و52.5 على جهاز التجارب (الفصل 3، إدارة المخاطر)
 - مهل الإصلاح بحسب الخطورة، من 7 أيام للثغرة الحرجة إلى 180 يوما للمنخفضة (الفصل 8، أمن الأنظمة ونقاط النهاية)
