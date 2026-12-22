@@ -1,4 +1,4 @@
-/* Marsad: the console, its sign in page and the project page share this sheet. */
+/* Marsad: the console, its sign-in page and the project page share this sheet. */
 @font-face { font-family: 'Alexandria'; font-weight: 400; font-display: swap; src: url('fonts/alexandria-latin-400.woff2') format('woff2'); }
 @font-face { font-family: 'Alexandria'; font-weight: 600; font-display: swap; src: url('fonts/alexandria-latin-600.woff2') format('woff2'); }
 :root {
@@ -41,7 +41,8 @@ code { font-family: var(--mono); font-size: .92em; }
 .btn.first { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
 .btn:disabled { border-color: var(--line); background: none; color: var(--soft); cursor: not-allowed; }
 .field { display: grid; gap: 4px; color: var(--soft); font-size: .9375rem; }
-.field input, .field select, .pick { height: 44px; padding: 0 12px; border: 1px solid var(--edge); border-radius: 5px; background: var(--ground); color: var(--ink); font-size: 1rem; }
+.field input, .field select, .pick { min-height: 44px; padding: 3px 12px; border: 1px solid var(--edge); border-radius: 5px; background: var(--ground); color: var(--ink); font-size: 1rem; line-height: 1.85; }
+.field input::placeholder { color: var(--soft); opacity: 1; }
 
 /* the console: its parts on the side, one of them open beside */
 .app { display: grid; grid-template-columns: 216px minmax(0, 1fr); }
@@ -79,6 +80,7 @@ table { width: 100%; border-collapse: collapse; }
 th { padding: 0 16px 10px 0; border-bottom: 1px solid var(--edge); color: var(--soft); font-weight: 400; font-size: .9375rem; text-align: left; }
 td { padding: 12px 16px 12px 0; border-bottom: 1px solid var(--line); vertical-align: top; line-height: 1.45; }
 th:last-child, td:last-child { padding-right: 0; }
+table td { text-wrap: balance; }
 td small { display: block; color: var(--soft); font-size: .875rem; }
 .score { width: 4.6em; font-weight: 600; font-variant-numeric: tabular-nums; }
 .Critical { --c: var(--critical); }
@@ -110,7 +112,7 @@ pre { padding: 16px 18px; border: 1px solid var(--line); border-radius: 6px; bac
 #toast { position: fixed; bottom: 24px; left: 50%; z-index: 9; padding: 10px 18px; border-radius: 6px; background: var(--ink); color: var(--ground); font-weight: 600; opacity: 0; transform: translate(-50%, 12px); transition: opacity .2s, transform .2s; pointer-events: none; }
 #toast.on { opacity: 1; transform: translate(-50%, 0); }
 
-/* on its own server: the sign in page, then the console over the whole window */
+/* on its own server: the sign-in page, then the console over the whole window */
 .login { display: grid; align-content: center; justify-items: center; min-height: 100vh; min-height: 100dvh; padding: 32px var(--margin); }
 .login form { display: grid; gap: 18px; width: 100%; max-width: 400px; }
 .login img { display: block; }
@@ -143,7 +145,7 @@ pre { padding: 16px 18px; border: 1px solid var(--line); border-radius: 6px; bac
   .stack thead { display: none; }
   .stack tr { display: grid; grid-template-columns: minmax(0, 1fr); padding-block: 14px; border-bottom: 1px solid var(--line); }
   .stack td { padding: 2px 0; border: 0; }
-  .stack td[data-h] { display: grid; grid-template-columns: 6.5em minmax(0, 1fr); gap: 12px; align-items: center; }
+  .stack td[data-h] { display: grid; grid-template-columns: 7.4em minmax(0, 1fr); gap: 12px; align-items: center; }
   .stack td[data-h]::before { content: attr(data-h); color: var(--soft); font-weight: 400; }
   .stack .score { width: auto; }
   .filters .field, .filters .tick { flex: 1 1 100%; }

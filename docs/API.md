@@ -73,7 +73,9 @@ The states are `open`, `triaged`, `in_progress`, `remediated`, `accepted` and `f
 { "source": "nessus", "findings_created": 42, "findings_updated": 8 }
 ```
 
-The columns of a CSV file can be in any order and any case: `host` or `hostname`, `ip`, `cve`, `name` or `title`, `cvss_vector`, `port`, `severity`, `description`, `remediation`.
+The columns of a CSV file can be in any order and any case: `host` or `hostname`, `ip`, `cve`, `name` or `title`, `cvss_vector`, `port`, `severity`, `description`, `remediation`. A row with no `cvss_vector` keeps its severity, and its score is 0.
+
+A host that is new here is added as an asset with `criticality` 2 that does not face the internet. Change it with `PUT /api/assets/{id}`.
 
 ## The overview
 
@@ -81,4 +83,4 @@ The columns of a CSV file can be in any order and any case: `host` or `hostname`
 
 ## Health
 
-`GET /api/health` answers without a sign in: `{ "status": "ok", "app": "Marsad", "version": "1.0.0" }`.
+`GET /api/health` answers without a sign-in: `{ "status": "ok", "app": "Marsad", "version": "1.0.0" }`.

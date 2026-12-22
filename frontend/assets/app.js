@@ -33,6 +33,7 @@
     s.append(p);
     return s;
   }
+  const capital = (word) => word.charAt(0).toUpperCase() + word.slice(1);
   const thisYear = new Date().getFullYear();
   // the server writes its times in UTC and leaves the zone out
   const when = (iso) => new Date(/(Z|[+-]\d\d:\d\d)$/.test(iso) ? iso : iso + 'Z');
@@ -75,7 +76,7 @@
             el('td', {}, r.title, known(r.cve, r.cvss_score, r.first_seen)),
             el('td', { 'data-h': 'Asset', class: 'whole-name' }, r.asset),
             el('td', { 'data-h': 'Severity' }, level(r.severity)),
-            el('td', { 'data-h': 'State', class: r.overdue ? 'late' : undefined }, STATES[r.status] + (r.overdue ? ', late' : ''))))) : el('p', { class: 'none' }, 'Nothing is open. Import a scan to begin.'),
+            el('td', { 'data-h': 'State', class: r.overdue ? 'late' : undefined }, el('span', { class: 'whole-name' }, STATES[r.status] + (r.overdue ? ',' : '')), r.overdue ? ' late' : '')))) : el('p', { class: 'none' }, 'Nothing is open.' + (t.assets ? '' : ' Import a scan to begin.')),
           d.top_risks.length > 0 && el('p', { class: 'note' }, ORDER) || ''),
         el('section', { id: 'levels' }, el('h3', {}, 'Open by severity'),
           el('ul', { class: 'bars' }, ...LEVELS.map((l) => el('li', { class: l }, el('span', {}, l), el('b', {}, String(d.by_severity[l] || 0)), el('i', { style: '--w: ' + (d.by_severity[l] || 0) / most })))),
@@ -86,7 +87,7 @@
   let shown = PAGE;
   async function findings(pane) {
     const all = await API.findings();
-    const q = el('input', { type: 'search', id: 'q', placeholder: 'a name, a CVE or an asset' });
+    const q = el('input', { type: 'search', id: 'q', dir: 'auto', placeholder: 'a name, a CVE or an asset' });
     const sev = el('select', { id: 'sev' }, el('option', { value: '' }, 'All'), ...LEVELS.map((l) => el('option', {}, l)));
     const state = el('select', { id: 'state' }, el('option', { value: 'waiting' }, 'Still open'), el('option', { value: '' }, 'All'), ...Object.entries(STATES).map(([v, n]) => el('option', { value: v }, n)));
     const late = el('input', { type: 'checkbox', id: 'late' });
@@ -106,7 +107,8 @@
         el('td', { 'data-h': 'Owner' }, f.assigned_to || 'Nobody yet'),
         el('td', { 'data-h': 'State' }, el('select', { class: 'pick', disabled: !API.canWrite(), 'aria-label': 'State of ' + f.title + ' on ' + f.asset_name, onchange: (e) => move(f, e.target) },
           ...Object.entries(STATES).map(([v, n]) => el('option', { value: v, selected: v === f.status }, n))))));
-      list.replaceChildren(some.length ? table(['Score', 'Finding', 'Asset', 'Severity', 'Fix by', 'Owner', 'State'], rows) : el('p', { class: 'none' }, 'No finding matches.'),
+      if (!some.length) return list.replaceChildren(el('p', { class: 'none', role: 'status' }, all.length ? 'No finding matches.' : 'There are no findings yet. Import a scan to begin.'));
+      list.replaceChildren(table(['Score', 'Finding', 'Asset', 'Severity', 'Fix by', 'Owner', 'State'], rows),
         el('div', { class: 'under' }, el('span', {}, some.length + (some.length === 1 ? ' finding. ' : ' findings. ') + ORDER),
           some.length > shown && el('button', { type: 'button', class: 'btn', onclick: () => { shown = some.length; draw(); } }, 'Show all ' + some.length) || ''));
     }
@@ -130,14 +132,14 @@
   /* ---------- the assets ---------- */
   async function assets(pane) {
     const all = await API.assets();
-    pane.append(el('h2', {}, 'Assets'), el('p', { class: 'lead' }, 'What each asset is worth to the organisation, and whether the internet can reach it, decide how high its findings rank.'),
-      el('div', { style: 'margin-top: 24px' }, table(['Asset', 'Kind', 'Environment', 'Owner unit', 'Reached from', 'Matters'], all.map((a) => el('tr', {},
+    pane.append(el('h2', {}, 'Assets'), el('p', { class: 'lead' }, 'What each asset is worth to the organisation, and whether the internet can reach it, decide how high its findings rank. One that a scan adds is Medium and Inside until you change it through the API.'),
+      all.length ? el('div', { style: 'margin-top: 24px' }, table(['Asset', 'Kind', 'Environment', 'Business unit', 'Reached from', 'Matters'], all.map((a) => el('tr', {},
         el('td', {}, a.name, a.ip_address && el('small', {}, a.ip_address)),
         el('td', { 'data-h': 'Kind' }, a.asset_type),
-        el('td', { 'data-h': 'Environment' }, a.environment),
-        el('td', { 'data-h': 'Owner unit' }, a.business_unit || 'Not set'),
+        el('td', { 'data-h': 'Environment' }, capital(a.environment)),
+        el('td', { 'data-h': 'Business unit' }, a.business_unit || 'Not set'),
         el('td', { 'data-h': 'Reached from' }, a.internet_facing ? 'The internet' : 'Inside'),
-        el('td', { 'data-h': 'Matters' }, level(WEIGHT[a.criticality] || 'Medium')))))));
+        el('td', { 'data-h': 'Matters' }, level(WEIGHT[a.criticality] || 'Medium')))))) : el('p', { class: 'none' }, 'There are no assets yet. The first scan you import adds them.'));
   }
 
   /* ---------- a scan ---------- */
@@ -167,7 +169,7 @@
     pane.append(el('h2', {}, 'Import a scan'), el('p', { class: 'lead' }, API.demo ? 'This page has no server behind it, so it cannot read a file. On your own server it works like this.' : 'Marsad does not scan anything itself. It reads what your scanner found.'),
       box, said,
       el('section', { class: 'columns' }, el('h3', {}, 'The columns of a CSV file'), el('pre', {}, 'host,ip,cve,name,cvss_vector,port\nweb-1,192.0.2.9,CVE-2021-44228,Log4Shell,CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H,8080'),
-        el('p', { class: 'note' }, 'Also read when they are there: severity, description and remediation.')));
+        el('p', { class: 'note' }, 'Also read when they are there: severity, description and remediation. A row with no vector keeps its severity and its date, but scores 0 and comes last.')));
   }
 
   /* ---------- moving between them ---------- */

@@ -22,7 +22,7 @@ nginx serves the console and passes `/api` on to the API. The API keeps no sessi
 | `scoring.py` | The score of a finding, its date, and whether it is late |
 | `services.py` | Reading Nessus and CSV files, and finding what is already there |
 | `account.py` | The command that adds an account or changes a password |
-| `seed.py`, `sample.py` | The made up company, in the database and on the project page |
+| `seed.py`, `sample.py` | The made-up company, in the database and on the project page |
 | `routers/` | Accounts, assets and vulnerabilities, findings, the overview |
 
 ## Decisions behind it
@@ -38,4 +38,4 @@ nginx serves the console and passes `/api` on to the API. The API keeps no sessi
 - Passwords are stored as bcrypt hashes.
 - Every change goes through `require_role`, on the server.
 - The console takes `?api=` only on the machine it is opened on, so that a link cannot send a password to another server.
-- The default secret and the three trial accounts are public. Set `MARSAD_SECRET_KEY` and start with `MARSAD_DEMO=0` for anything but a trial.
+- The default secret and the three trial accounts are public. For anything but a trial set `MARSAD_SECRET_KEY` and start with `MARSAD_DEMO=0` on a new database, because an old one keeps the trial accounts.

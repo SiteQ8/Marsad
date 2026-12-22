@@ -1,5 +1,5 @@
 // Where the console gets its data. On its own server that is the Marsad API. The project page marks <html> with
-// data-demo and gets the made up company of demo-data.js, with no server behind it.
+// data-demo and gets the made-up company of demo-data.js, with no server behind it.
 window.API = (function () {
   const demo = document.documentElement.hasAttribute('data-demo') ? window.DEMO : null;
   const local = location.protocol === 'file:' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
@@ -18,6 +18,7 @@ window.API = (function () {
     } catch (e) {
       throw new Error('The server does not answer.');
     }
+    if (res.status === 401 && user.token) throw new Error('Your session has ended. Sign in again.');
     if (!res.ok) {
       const said = await res.json().catch(() => ({}));
       const err = new Error(typeof said.detail === 'string' ? said.detail : 'The server answered with an error (' + res.status + ').');

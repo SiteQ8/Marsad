@@ -1,4 +1,4 @@
-"""Write the made up company of seed.py as the sample of the project page.
+"""Write the made-up company of seed.py as the sample of the project page.
 
 Run:  python -m app.sample > ../docs/assets/demo-data.js
 
@@ -17,7 +17,7 @@ from . import models, seed  # noqa: E402
 from .config import get_settings  # noqa: E402
 from .database import SessionLocal  # noqa: E402
 
-HEAD = """// A made up company for the project page. Written by backend/app/sample.py, so do not edit the lists by hand.
+HEAD = """// A made-up company for the project page. Written by backend/app/sample.py, so do not edit the lists by hand.
 // It answers like the API, and what a visitor changes is gone when the page closes.
 """
 BODY = """

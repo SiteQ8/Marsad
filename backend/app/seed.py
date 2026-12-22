@@ -1,5 +1,5 @@
 """
-Fill an empty database with a made up company.
+Fill an empty database with a made-up company.
 
 Run:  python -m app.seed
 Creates one user for each role, twelve assets and their findings, so that every page has
@@ -48,7 +48,7 @@ VULNS = {
     "panos": ("Command injection in PAN-OS GlobalProtect", "CVE-2024-3400",
      "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H", "Install the fixed release and change the passwords stored on the device"),
     "nopass": ("Database that asks for no password", None,
-     "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H", "Turn on the sign in and close the port to other networks"),
+     "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H", "Turn on the sign-in and close the port to other networks"),
     "default": ("Default administrator password", None,
      "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H", "Change the password and ask for a second factor"),
     "smb1": ("SMBv1 still on", "CVE-2017-0144",

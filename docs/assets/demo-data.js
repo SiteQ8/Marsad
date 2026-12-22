@@ -1,4 +1,4 @@
-// A made up company for the project page. Written by backend/app/sample.py, so do not edit the lists by hand.
+// A made-up company for the project page. Written by backend/app/sample.py, so do not edit the lists by hand.
 // It answers like the API, and what a visitor changes is gone when the page closes.
 const SAMPLE = {
   days: {"Critical": 7, "High": 30, "Medium": 90, "Low": 180, "Info": 365},

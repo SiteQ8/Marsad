@@ -11,7 +11,7 @@
 
 Marsad (مرصد is Arabic for an observatory) helps a team decide which vulnerability to fix first. It takes in what your scanner found, weighs each finding by the asset it is on, gives it a date to be fixed by, and shows what is late.
 
-**[Open the console with a made up company](https://siteq8.github.io/Marsad/)**
+**[Open the console with a made-up company](https://siteq8.github.io/Marsad/)**
 
 ![The overview: open findings, what is late and what to fix first](docs/screenshots/overview.png)
 
@@ -25,7 +25,7 @@ cd Marsad
 docker compose up --build
 ```
 
-The console is then on http://localhost:8080 and the API, with its own documentation, on http://localhost:8000/docs. The first start fills the empty database with the made up company and three accounts, for a trial on your own machine only:
+The console is then on http://localhost:8080 and the API, with its own documentation, on http://localhost:8000/docs. The first start fills the empty database with the made-up company and three accounts, for a trial on your own machine only:
 
 | Email | Password | Role |
 | --- | --- | --- |
@@ -43,6 +43,8 @@ export MARSAD_SECRET_KEY="$(openssl rand -hex 32)"
 docker compose up --build -d
 docker compose exec api python -m app.account you@example.com --name "Your Name" --role admin
 ```
+
+If you tried the made-up company first, run `docker compose down -v` before this. It removes the database of the trial with its three accounts, whose passwords are on this page.
 
 The same command gives an existing account a new password. Put a proxy with TLS in front of the console before anyone else uses it.
 
@@ -79,15 +81,17 @@ It keeps its data in `marsad.db`, an SQLite file. To use the console with it, se
 | `MARSAD_SECRET_KEY` | a known value | Signs the sessions. Set your own, because anyone who knows it can sign in as anyone |
 | `MARSAD_TOKEN_TTL_MIN` | `480` | Minutes before a session ends |
 | `MARSAD_CORS` | `*` | The addresses a console may call the API from |
-| `MARSAD_DEMO` | `1` | `0` starts the container with an empty database |
+| `MARSAD_DEMO` | `1` | `0` leaves an empty database empty, without the made-up company and its accounts |
 
 ## Limits
 
 - It does not scan. It reads the file your scanner writes, and only when somebody imports it.
 - It does not know which vulnerabilities are being used in attacks, so neither the score nor the order takes that into account.
 - Findings that carry only a version 2 vector keep the score Nessus gave them.
-- There is no single sign on and no link to a ticketing system.
-- Accounts and assets are added through the API or the command line. The console has no page for them yet.
+- A CSV row with no CVSS vector keeps its severity and its date, but its score is 0, so it comes last.
+- An asset that a scan adds counts as medium and not facing the internet, and its findings are ranked by that. You set how much it really matters through the API, because the console has no form for it yet.
+- Accounts are added through the API or the command line. The console has no page for them yet.
+- There is no single sign-on and no link to a ticketing system.
 
 ## Tests
 
@@ -102,7 +106,7 @@ They cover the CVSS engine against published scores, the ranking and its order, 
 
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) describes how it is built and [docs/API.md](docs/API.md) lists the API.
 
-The folder `docs/` is also the project page. It shows the console of `frontend/`: after a change there, copy `frontend/assets` over `docs/assets`. The made up company comes from the backend, with `python -m app.sample > ../docs/assets/demo-data.js`.
+The folder `docs/` is also the project page. It shows the console of `frontend/`: after a change there, copy `frontend/assets` over `docs/assets`. The made-up company comes from the backend, with `python -m app.sample > ../docs/assets/demo-data.js`.
 
 ## Reporting a problem
 
