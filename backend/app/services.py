@@ -22,6 +22,12 @@ from .cvss import base_score, severity_band, CVSSError
 from .scoring import contextual_risk, sla_due_date
 
 
+# What comes first in every list. The score stops at 100, so many findings share it: then the
+# higher CVSS goes first, and after that the one that was seen first.
+RANK = (models.Finding.risk_score.desc(), models.Vulnerability.cvss_score.desc(),
+        models.Finding.first_seen, models.Finding.id)
+
+
 def _now() -> dt.datetime:
     return dt.datetime.now(dt.timezone.utc)
 

@@ -57,7 +57,7 @@ A request the role does not allow is answered with `403`.
 
 | Request | Who | What it does |
 | --- | --- | --- |
-| `GET /api/findings` | anyone | Lists them. Narrow it with `status`, `severity`, `asset_id` and `overdue`, and order it with `sort`: `risk`, `due` or `first_seen` |
+| `GET /api/findings` | anyone | Lists them. Narrow it with `status`, `severity`, `asset_id` and `overdue`, and order it with `sort`: `risk`, `due` or `first_seen`. `risk` puts the highest score first, equal scores by CVSS, and then the oldest first. The other two fall back on it |
 | `GET /api/findings/{id}` | anyone | One finding with its asset, vulnerability and comments |
 | `POST /api/findings` | analyst | Adds one: `asset_id`, `vulnerability_id`, and optionally `port`, `detail`, `assigned_to` |
 | `PATCH /api/findings/{id}/status` | analyst | Changes the state, and optionally `assigned_to`. The change is written down as a comment |
@@ -77,7 +77,7 @@ The columns of a CSV file can be in any order and any case: `host` or `hostname`
 
 ## The overview
 
-`GET /api/dashboard` returns the totals, the open findings by severity, all findings by state, and the ten with the highest score.
+`GET /api/dashboard` returns the totals, the open findings by severity, all findings by state, and the first ten that are still open, in the order of `risk`.
 
 ## Health
 

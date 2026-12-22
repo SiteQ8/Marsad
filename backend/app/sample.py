@@ -30,8 +30,8 @@ window.DEMO = (function () {
       assigned_to: f.assigned_to, first: now - f.seen * DAY, due: now + (SAMPLE.days[v.severity] - f.seen) * DAY, closed: f.closed === null ? null : now - f.closed * DAY };
   });
   const isLate = (f) => WAITING.includes(f.status) && f.due < now;
-  const order = (a, b) => b.risk_score - a.risk_score || b.cvss_score - a.cvss_score || a.due - b.due;
-  const row = (f) => ({ ...f, due_date: new Date(f.due).toISOString(), overdue: isLate(f) });
+  const order = (a, b) => b.risk_score - a.risk_score || b.cvss_score - a.cvss_score || a.first - b.first || a.id - b.id;
+  const row = (f) => ({ ...f, first_seen: new Date(f.first).toISOString(), due_date: new Date(f.due).toISOString(), overdue: isLate(f) });
 
   return {
     assets: () => SAMPLE.assets.slice().sort((a, b) => b.criticality - a.criticality || a.name.localeCompare(b.name)),
@@ -49,7 +49,7 @@ window.DEMO = (function () {
         totals: { assets: SAMPLE.assets.length, open_findings: open.length, overdue: open.filter(isLate).length,
           mttr_days: closed.length ? Math.round(closed.reduce((sum, f) => sum + (f.closed - f.first) / DAY, 0) / closed.length * 10) / 10 : null },
         by_severity: by,
-        top_risks: open.slice(0, 10).map((f) => ({ risk_score: f.risk_score, title: f.title, cve: f.cve_id, severity: f.severity, cvss_score: f.cvss_score, asset: f.asset_name, status: f.status, overdue: isLate(f) })),
+        top_risks: open.slice(0, 10).map((f) => ({ risk_score: f.risk_score, title: f.title, cve: f.cve_id, severity: f.severity, cvss_score: f.cvss_score, asset: f.asset_name, first_seen: new Date(f.first).toISOString(), status: f.status, overdue: isLate(f) })),
       };
     },
   };

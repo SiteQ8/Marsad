@@ -29,7 +29,7 @@ nginx serves the console and passes `/api` on to the API. The API keeps no sessi
 
 **A finding is a vulnerability on an asset.** The vulnerability is stored and scored once. The finding is the piece of work: its state, its date, its owner and its score. That is what lets the next scan update a finding, and what lets one CVE be followed over every machine that has it.
 
-**The score is about this place.** CVSS describes a flaw in general. Multiplying it by the weight of the asset, and by 1.25 when the asset faces the internet, puts a CVSS 7.5 on the server that takes the orders above a 9.8 on a test machine.
+**The score is about this place.** CVSS describes a flaw in general. Multiplying it by the weight of the asset, and by 1.25 when the asset faces the internet, puts a CVSS 7.5 on the server that takes the orders above a 9.8 on a test machine. The score stops at 100, so `RANK` in `services.py` puts equal scores in order by CVSS and then by age.
 
 **Late is worked out, never stored.** A finding is late when its date has passed and it is still open, triaged or in progress. It is asked each time, so it is right without a nightly job.
 

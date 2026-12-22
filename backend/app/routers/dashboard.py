@@ -8,6 +8,7 @@ from ..database import get_db
 from ..models import Finding, FindingStatus, Asset, Vulnerability
 from ..auth import get_current_user
 from ..scoring import is_overdue
+from ..services import RANK
 
 router = APIRouter(prefix="/api/dashboard", tags=["dashboard"])
 
@@ -33,15 +34,16 @@ def dashboard(db: Session = Depends(get_db), _=Depends(get_current_user)):
         if deltas:
             mttr = round(sum(deltas) / len(deltas), 1)
 
-    # the ten open findings with the highest score
+    # the ten open findings to start with
     top = (db.query(Finding).join(Finding.vulnerability)
            .filter(Finding.status.in_(_OPEN))
-           .order_by(Finding.risk_score.desc(), Vulnerability.cvss_score.desc()).limit(10).all())
+           .order_by(*RANK).limit(10).all())
     top_out = [{
         "id": f.id, "risk_score": f.risk_score,
         "title": f.vulnerability.title, "cve": f.vulnerability.cve_id,
         "severity": f.vulnerability.severity, "cvss_score": f.vulnerability.cvss_score,
         "asset": f.asset.name,
+        "first_seen": f.first_seen,
         "status": f.status.value,
         "overdue": is_overdue(f.status.value, f.due_date),
     } for f in top]

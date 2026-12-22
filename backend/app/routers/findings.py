@@ -12,7 +12,7 @@ from ..schemas import (
 from ..auth import require_role, get_current_user
 from ..scoring import is_overdue
 from ..services import (
-    import_nessus, import_csv, upsert_finding, contextual_risk,
+    RANK, import_nessus, import_csv, upsert_finding, contextual_risk,
 )
 from .. import models
 
@@ -45,10 +45,8 @@ def list_findings(
         query = query.filter(Finding.asset_id == asset_id)
     if severity:
         query = query.filter(models.Vulnerability.severity == severity)
-    order = {"risk": Finding.risk_score.desc(), "due": Finding.due_date.asc(),
-             "first_seen": Finding.first_seen.desc()}[sort]
-    # the score stops at 100, so findings that share it are told apart by their CVSS
-    rows = [_row(f) for f in query.order_by(order, models.Vulnerability.cvss_score.desc()).all()]
+    order = {"risk": (), "due": (Finding.due_date.asc(),), "first_seen": (Finding.first_seen.desc(),)}[sort]
+    rows = [_row(f) for f in query.order_by(*order, *RANK).all()]
     if overdue is not None:
         rows = [r for r in rows if r.overdue == overdue]
     return rows

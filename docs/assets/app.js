@@ -34,12 +34,20 @@
     return s;
   }
   const thisYear = new Date().getFullYear();
+  // the server writes its times in UTC and leaves the zone out
+  const when = (iso) => new Date(/(Z|[+-]\d\d:\d\d)$/.test(iso) ? iso : iso + 'Z');
   function day(iso) {
     if (!iso) return 'No date';
-    const d = new Date(iso);
+    const d = when(iso);
     return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: d.getFullYear() === thisYear ? undefined : 'numeric' });
   }
-  const known = (cve, cvss) => [cve, 'CVSS ' + cvss.toFixed(1)].filter(Boolean).join(', ');
+  function age(iso) {
+    const [now, then] = [new Date(), when(iso)].map((d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()));
+    const days = Math.round((now - then) / 864e5);
+    return 'first seen ' + (days < 1 ? 'today' : days === 1 ? 'yesterday' : days + ' days ago');
+  }
+  const ORDER = 'Highest score first. Equal scores go by CVSS, then by age, the oldest first.';
+  const known = (cve, cvss, seen) => el('small', {}, (cve ? cve + ', ' : '') + 'CVSS ' + cvss.toFixed(1) + ', ', el('span', { class: 'whole-name' }, age(seen)));
   const level = (name) => el('span', { class: 'level ' + name }, name);
   const table = (heads, rows) => el('table', { class: 'stack' }, el('thead', {}, el('tr', {}, ...heads.map((h) => el('th', { scope: 'col' }, h)))), el('tbody', {}, ...rows));
   function say(text) {
@@ -64,10 +72,11 @@
         el('section', { id: 'first' }, el('h3', {}, 'Fix these first'),
           d.top_risks.length ? table(['Score', 'Finding', 'Asset', 'Severity', 'State'], d.top_risks.map((r) => el('tr', {},
             el('td', { class: 'score' }, r.risk_score.toFixed(0)),
-            el('td', {}, r.title, el('small', {}, known(r.cve, r.cvss_score))),
+            el('td', {}, r.title, known(r.cve, r.cvss_score, r.first_seen)),
             el('td', { 'data-h': 'Asset', class: 'whole-name' }, r.asset),
             el('td', { 'data-h': 'Severity' }, level(r.severity)),
-            el('td', { 'data-h': 'State', class: r.overdue ? 'late' : undefined }, STATES[r.status] + (r.overdue ? ', late' : ''))))) : el('p', { class: 'none' }, 'Nothing is open. Import a scan to begin.')),
+            el('td', { 'data-h': 'State', class: r.overdue ? 'late' : undefined }, STATES[r.status] + (r.overdue ? ', late' : ''))))) : el('p', { class: 'none' }, 'Nothing is open. Import a scan to begin.'),
+          d.top_risks.length > 0 && el('p', { class: 'note' }, ORDER) || ''),
         el('section', { id: 'levels' }, el('h3', {}, 'Open by severity'),
           el('ul', { class: 'bars' }, ...LEVELS.map((l) => el('li', { class: l }, el('span', {}, l), el('b', {}, String(d.by_severity[l] || 0)), el('i', { style: '--w: ' + (d.by_severity[l] || 0) / most })))),
           el('p', { class: 'note' }, 'The score is the CVSS out of 100, multiplied by how much the asset matters, and by 1.25 when it faces the internet. It stops at 100.'))));
@@ -90,7 +99,7 @@
         && (!text || [f.title, f.cve_id, f.asset_name].join(' ').toLowerCase().includes(text)));
       const rows = some.slice(0, shown).map((f) => el('tr', {},
         el('td', { class: 'score' }, f.risk_score.toFixed(0)),
-        el('td', {}, f.title, el('small', {}, known(f.cve_id, f.cvss_score))),
+        el('td', {}, f.title, known(f.cve_id, f.cvss_score, f.first_seen)),
         el('td', { 'data-h': 'Asset', class: 'whole-name' }, f.asset_name),
         el('td', { 'data-h': 'Severity' }, level(f.severity)),
         el('td', { 'data-h': 'Fix by', class: f.overdue ? 'whole-name late' : 'whole-name' }, day(f.due_date) + (f.overdue ? ', late' : '')),
@@ -98,14 +107,14 @@
         el('td', { 'data-h': 'State' }, el('select', { class: 'pick', disabled: !API.canWrite(), 'aria-label': 'State of ' + f.title + ' on ' + f.asset_name, onchange: (e) => move(f, e.target) },
           ...Object.entries(STATES).map(([v, n]) => el('option', { value: v, selected: v === f.status }, n))))));
       list.replaceChildren(some.length ? table(['Score', 'Finding', 'Asset', 'Severity', 'Fix by', 'Owner', 'State'], rows) : el('p', { class: 'none' }, 'No finding matches.'),
-        el('div', { class: 'under' }, el('span', {}, some.length + (some.length === 1 ? ' finding' : ' findings') + ', highest score first'),
+        el('div', { class: 'under' }, el('span', {}, some.length + (some.length === 1 ? ' finding. ' : ' findings. ') + ORDER),
           some.length > shown && el('button', { type: 'button', class: 'btn', onclick: () => { shown = some.length; draw(); } }, 'Show all ' + some.length) || ''));
     }
     async function move(f, box) {
       try {
         await API.setStatus(f.id, box.value);
         f.status = box.value;
-        f.overdue = WAITING.includes(f.status) && Boolean(f.due_date) && new Date(f.due_date) < new Date();
+        f.overdue = WAITING.includes(f.status) && Boolean(f.due_date) && when(f.due_date) < new Date();
         say('Saved as ' + STATES[f.status].toLowerCase());
       } catch (e) { say(e.message); }
       draw();

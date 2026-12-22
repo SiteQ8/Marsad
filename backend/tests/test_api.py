@@ -1,4 +1,5 @@
 """End-to-end API tests exercising auth, RBAC, workflow and scanner import."""
+import datetime as dt
 import os
 import tempfile
 
@@ -135,6 +136,30 @@ def test_list_carries_the_names_a_table_needs():
     assert row["severity"] == "Critical" and row["cvss_score"] == 10.0
     assert row["asset_name"] == "web-x" and row["cve_id"] == "CVE-2021-44228"
     assert row["overdue"] is False
+
+
+def test_equal_scores_go_by_cvss_then_by_age():
+    h = tok("analyst@t.local")
+    asset = client.post("/api/assets", json={"name": "shop", "criticality": 4, "internet_facing": True}, headers=h).json()["id"]
+    # each of these reaches 100 on this asset: CVSS 9.8, 7.5 and 10.0
+    vulns = [client.post("/api/vulnerabilities", json={"title": f"Tie {i}", "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/" + rest}, headers=h).json()["id"]
+             for i, rest in enumerate(("S:U/C:H/I:H/A:H", "S:U/C:N/I:N/A:H", "S:C/C:H/I:H/A:H"))]
+    seen = {}  # finding: (CVSS, days since it was first seen)
+    with SessionLocal() as db:
+        for vuln, days in ((0, 2), (1, 90), (0, 30), (2, 1), (2, 9), (0, 14)):
+            f = client.post("/api/findings", json={"asset_id": asset, "vulnerability_id": vulns[vuln], "port": str(days)}, headers=h).json()
+            assert f["risk_score"] == 100.0
+            row = db.get(models.Finding, f["id"])
+            row.first_seen -= dt.timedelta(days=days)
+            seen[f["id"]] = (row.vulnerability.cvss_score, days)
+        db.commit()
+    rows = client.get(f"/api/findings?asset_id={asset}", headers=h).json()
+    assert [seen[r["id"]] for r in rows] == [(10.0, 9), (10.0, 1), (9.8, 30), (9.8, 14), (9.8, 2), (7.5, 90)]
+
+    # the overview starts with the same ones, and says since when each has been there
+    waiting = [r for r in client.get("/api/findings", headers=h).json() if r["status"] in ("open", "triaged", "in_progress")]
+    first = client.get("/api/dashboard", headers=h).json()["top_risks"]
+    assert [(r["id"], r["first_seen"]) for r in first] == [(r["id"], r["first_seen"]) for r in waiting[:10]]
 
 
 def test_nessus_import_keeps_the_scores():

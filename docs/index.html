@@ -73,7 +73,7 @@
 
   <section class="part" id="score">
     <h2>What the score is made of</h2>
-    <p>CVSS says how bad a vulnerability is in general. The score says how bad it is here: the CVSS out of 100, multiplied by the weight of the asset, and it stops at 100. The same CVSS 7.5 scores 100 on the server of the shop and 52.5 on a test machine.</p>
+    <p>CVSS says how bad a vulnerability is in general. The score says how bad it is here: the CVSS out of 100, multiplied by the weight of the asset, and it stops at 100. The same CVSS 7.5 scores 100 on the server of the shop and 52.5 on a test machine. Equal scores go by CVSS, then by age, the oldest first.</p>
     <div class="halves">
       <div class="half">
         <h3>The weight of the asset</h3>
@@ -130,7 +130,7 @@ docker compose exec api python -m app.account \
     <h2>What it does not do</h2>
     <ul class="limits">
       <li>It does not scan. It reads the file your scanner writes, from Nessus or as CSV, and only when somebody imports it.</li>
-      <li>The score stops at 100, so on the assets that matter most many findings share it. Those are then ordered by their CVSS.</li>
+      <li>It does not know which vulnerabilities are being used in attacks, so neither the score nor the order takes that into account.</li>
       <li>Accounts are its own. It does not sign people in through a directory or single sign on, and it opens no tickets in other systems.</li>
       <li>Accounts and assets are added through the API or the command line. The console has no page for them yet.</li>
     </ul>

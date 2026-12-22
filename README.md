@@ -61,7 +61,7 @@ It keeps its data in `marsad.db`, an SQLite file. To use the console with it, se
 
 **Reads scans.** A Nessus export (`.nessus`) or a CSV file. A finding is one vulnerability on one asset and port. When the next scan has it again it is updated and not added twice, and when it was fixed and came back it is opened again.
 
-**Ranks them.** The score is the CVSS out of 100, multiplied by how much the asset matters (1.6, 1.3, 1.0 or 0.7), and by 1.25 when the asset faces the internet. It stops at 100. A CVSS 7.5 on a critical server that faces the internet scores 100, and the same flaw on a test machine scores 52.5. The CVSS itself is worked out from the version 3.1 vector.
+**Ranks them.** The score is the CVSS out of 100, multiplied by how much the asset matters (1.6, 1.3, 1.0 or 0.7), and by 1.25 when the asset faces the internet. It stops at 100. A CVSS 7.5 on a critical server that faces the internet scores 100, and the same flaw on a test machine scores 52.5. Many findings reach 100 on the assets that matter most, so equal scores go by CVSS, then by age, the oldest first. The CVSS itself is worked out from the version 3.1 vector.
 
 **Sets a date.** Seven days for a critical finding, 30 for high, 90 for medium and 180 for low, counted from the day it was first seen. The table is in `backend/app/config.py`.
 
@@ -84,7 +84,7 @@ It keeps its data in `marsad.db`, an SQLite file. To use the console with it, se
 ## Limits
 
 - It does not scan. It reads the file your scanner writes, and only when somebody imports it.
-- The score stops at 100, so on the assets that matter most many findings share it. Those are then ordered by their CVSS.
+- It does not know which vulnerabilities are being used in attacks, so neither the score nor the order takes that into account.
 - Findings that carry only a version 2 vector keep the score Nessus gave them.
 - There is no single sign on and no link to a ticketing system.
 - Accounts and assets are added through the API or the command line. The console has no page for them yet.
@@ -96,7 +96,7 @@ cd backend
 pytest -q
 ```
 
-They cover the CVSS engine against published scores, the ranking, the dates, the roles, the life of a finding and both kinds of import, and they run on every push.
+They cover the CVSS engine against published scores, the ranking and its order, the dates, the roles, the life of a finding and both kinds of import, and they run on every push.
 
 ## Files
 
