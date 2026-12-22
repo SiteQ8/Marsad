@@ -1,61 +1,41 @@
-# Marsad — Architecture
+# How Marsad is built
 
-## Overview
-
-Marsad is a three-tier web application:
+Three parts: the console, the API and the database.
 
 ```
-┌──────────────┐     HTTPS      ┌──────────────────┐    SQL     ┌────────────┐
-│   Browser    │ ─────────────▶ │   FastAPI (API)  │ ─────────▶ │ PostgreSQL │
-│  SPA (nginx) │ ◀───── JSON ── │  uvicorn workers │ ◀───────── │  (or SQLite)│
-└──────────────┘                └──────────────────┘            └────────────┘
-      static assets                 JWT auth · RBAC                 findings,
-      served by nginx               CVSS engine                     assets,
-      /api proxied to API           scanner importers                users …
+Browser  ->  nginx  ->  FastAPI  ->  PostgreSQL
+             console    /api         or SQLite
 ```
 
-- **Frontend** — a dependency-free vanilla-JS single-page app. In production it is served by nginx, which also reverse-proxies `/api/*` to the API container. It has a built-in demo mode so it can run entirely offline (e.g. on GitHub Pages) against a bundled dataset.
-- **API** — FastAPI + SQLAlchemy 2.0, stateless, horizontally scalable behind a load balancer. Auth is JWT bearer tokens; authorization is role-based (admin / analyst / viewer).
-- **Database** — SQLite for zero-config local dev, PostgreSQL for production (swap via the `DATABASE_URL` env var; no code change).
+nginx serves the console and passes `/api` on to the API. The API keeps no session of its own: a signed token carries the person and the role, so several copies of it can run side by side. The database is PostgreSQL under Docker Compose, and an SQLite file when `DATABASE_URL` is not set.
 
-## Backend layout
+## The backend
 
-```
-backend/app/
-├── main.py          FastAPI app, router wiring, CORS, lifespan
-├── config.py        env-driven settings (DB URL, secret, token TTL, SLA table)
-├── database.py      SQLAlchemy engine + session dependency
-├── models.py        ORM: User, Asset, Vulnerability, Finding, Comment, ScanImport
-├── schemas.py       Pydantic v2 request/response contracts
-├── auth.py          bcrypt hashing, JWT issue/verify, require_role() RBAC guard
-├── cvss.py          CVSS v3.1 base-score engine (spec-faithful, dependency-free)
-├── scoring.py       contextual risk (CVSS × asset criticality × exposure) + SLA
-├── services.py      Nessus/CSV importers + shared finding-upsert (de-dup) logic
-├── seed.py          demo dataset generator
-└── routers/
-    ├── auth.py      /api/auth/*  + /api/users/* (admin)
-    ├── catalog.py   /api/assets/*  /api/vulnerabilities/*
-    ├── findings.py  /api/findings/*  (workflow, comments, scan import)
-    └── dashboard.py /api/dashboard   (aggregations)
-```
+| File in `backend/app` | What it holds |
+| --- | --- |
+| `main.py` | The application and its routes |
+| `config.py` | Settings from the environment, and the days each severity is given |
+| `models.py` | User, Asset, Vulnerability, Finding, Comment, ScanImport |
+| `schemas.py` | What the API accepts and returns |
+| `auth.py` | Password hashes, tokens and the check of the role |
+| `cvss.py` | The CVSS version 3.1 base score, with no packages |
+| `scoring.py` | The score of a finding, its date, and whether it is late |
+| `services.py` | Reading Nessus and CSV files, and finding what is already there |
+| `account.py` | The command that adds an account or changes a password |
+| `seed.py`, `sample.py` | The made up company, in the database and on the project page |
+| `routers/` | Accounts, assets and vulnerabilities, findings, the overview |
 
-## Key design decisions
+## Decisions behind it
 
-**Finding = (Vulnerability × Asset).** A `Vulnerability` is a catalog entry scored once with CVSS. A `Finding` is that vulnerability observed on a specific asset — the atomic unit of remediation work, carrying status, SLA due date, and contextual risk. This separation means a re-scan updates existing findings (via de-duplication on asset+vuln+port) rather than creating duplicates, and lets one CVE be tracked across the whole estate.
+**A finding is a vulnerability on an asset.** The vulnerability is stored and scored once. The finding is the piece of work: its state, its date, its owner and its score. That is what lets the next scan update a finding, and what lets one CVE be followed over every machine that has it.
 
-**Contextual risk over raw CVSS.** CVSS says how bad a vulnerability is in the abstract. Enterprises need to know how bad it is *here*. Marsad multiplies the normalised CVSS by asset criticality (1–4) and a 1.25× exposure factor for internet-facing assets, yielding a 0–100 score used for prioritisation. A 9.8 on an isolated dev box ranks below a 7.5 on an internet-facing crown jewel.
+**The score is about this place.** CVSS describes a flaw in general. Multiplying it by the weight of the asset, and by 1.25 when the asset faces the internet, puts a CVSS 7.5 on the server that takes the orders above a 9.8 on a test machine.
 
-**SLA-driven due dates.** Each finding's due date is derived from its severity via a configurable SLA table (Critical 7d, High 30d, Medium 90d, …). Overdue state is computed, never stored, so it's always correct.
+**Late is worked out, never stored.** A finding is late when its date has passed and it is still open, triaged or in progress. It is asked each time, so it is right without a nightly job.
 
-**Stateless API.** No server-side sessions; JWTs carry identity and role. This keeps the API horizontally scalable — run N uvicorn workers behind a load balancer.
+## Security
 
-## Security notes
-
-- Passwords are bcrypt-hashed; only hashes are stored.
-- Every mutating endpoint is guarded by `require_role(...)`; viewers are strictly read-only.
-- The default `MARSAD_SECRET_KEY` and seeded demo passwords are for local use only and **must** be overridden in any real deployment.
-- CORS origins are configurable via `MARSAD_CORS`.
-
-## Scaling path
-
-The current design supports a straightforward path to larger scale: move the API behind an ALB with multiple uvicorn workers, use managed PostgreSQL with read replicas for dashboard queries, add a Redis cache for the dashboard aggregation, and push scanner ingestion to a background worker (Celery/RQ) for very large scan files.
+- Passwords are stored as bcrypt hashes.
+- Every change goes through `require_role`, on the server.
+- The console takes `?api=` only on the machine it is opened on, so that a link cannot send a password to another server.
+- The default secret and the three trial accounts are public. Set `MARSAD_SECRET_KEY` and start with `MARSAD_DEMO=0` for anything but a trial.

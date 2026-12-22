@@ -1,103 +1,157 @@
-<div align="center">
+<!-- logo -->
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/about/logo-dark.svg">
+    <img src="docs/about/logo.svg" height="84" alt="Marsad">
+  </picture>
+</p>
+<!-- /logo -->
 
-# Marsad · مرصد
+# Marsad
 
-### Enterprise vulnerability management: see every exposure, fix what matters first.
+Marsad (مرصد is Arabic for an observatory) helps a team decide which vulnerability to fix first. It takes in what your scanner found, weighs each finding by the asset it is on, gives it a date to be fixed by, and shows what is late.
 
-*Marsad* (مرصد) is Arabic for **observatory**، a place built to watch. This one watches your attack surface: it inventories your estate, ingests scanner output, scores every finding by **contextual risk** (not just raw CVSS), enforces remediation **SLAs**, and gives leadership a live dashboard of where the program stands.
+**[Open the console with a made up company](https://siteq8.github.io/Marsad/)**
 
-A real three-tier platform, **FastAPI · PostgreSQL · role-based multi-user SPA**, not a single-file toy.
+![The overview: open findings, what is late and what to fix first](docs/screenshots/overview.png)
 
-[Live demo](https://siteq8.github.io/Marsad/) · [Architecture](docs/ARCHITECTURE.md) · [API reference](docs/API.md)
+It is a FastAPI service with a PostgreSQL database and a console in plain JavaScript.
 
-</div>
+## Run it
 
-![Dashboard](docs/screenshots/02-dashboard.png)
-
-## Why Marsad
-
-Most vulnerability programs drown in scanner output. A Nessus export lists 4,000 findings sorted by CVSS, and every one claims to be urgent. What teams actually need is *prioritisation in their own context* and *a workflow to close things*, and the enterprise tools that do this (Qualys VMDR, Tenable, Rapid7) start in the five- and six-figures. Marsad is an open, self-hostable core of that capability:
-
-- **Contextual risk scoring.** A 9.8 CVE on an isolated dev box should not outrank a 7.5 on an internet-facing crown jewel. Marsad multiplies CVSS by asset criticality and exposure into a 0-100 score, so the top of the list is the top of *your* list.
-- **A real remediation workflow.** Findings move through open → triaged → in progress → remediated / accepted, with owners, auto-logged status history, and **SLA-driven due dates** (Critical 7d, High 30d, …). Overdue items surface everywhere.
-- **Scanner ingestion that de-duplicates.** Import Nessus `.nessus` or CSV. Re-importing next week's scan updates existing findings and reopens anything that came back, it never creates duplicates.
-- **Role-based, multi-user.** Admins manage users; analysts triage and remediate; viewers (execs, auditors) get read-only dashboards. Enforced server-side.
-- **A real CVSS v3.1 engine.** Spec-faithful, dependency-free, unit-tested against FIRST.org published scores.
-
-## Screenshots
-
-| Sign in | Findings: ranked by contextual risk |
-|---|---|
-| ![Login](docs/screenshots/01-login.png) | ![Findings](docs/screenshots/03-findings.png) |
-
-| Asset inventory | Running against the live API |
-|---|---|
-| ![Assets](docs/screenshots/04-assets.png) | ![Live backend](docs/screenshots/05-live-backend.png) |
-
-## Demo data
-
-The [GitHub Pages build](https://siteq8.github.io/Marsad/) runs without a backend and shows a hardcoded sample dataset that only shows how the tool works. Every organisation, host and domain in it is fictional. With the backend running, Marsad shows the scans you import.
-
-## Architecture
-
-```
-Browser SPA  ──HTTPS──▶  FastAPI (JWT · RBAC · CVSS · importers)  ──SQL──▶  PostgreSQL
- (nginx, /api proxied)      stateless, horizontally scalable              (SQLite for dev)
-```
-
-Three tiers, cleanly separated. SQLite for zero-config dev, PostgreSQL for production, swap with one env var. Full detail in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
-
-## Quick start
-
-### Option A: Docker (full stack: Postgres + API + web)
 ```bash
-git clone https://github.com/SiteQ8/Marsad.git && cd Marsad
+git clone https://github.com/SiteQ8/Marsad.git
+cd Marsad
 docker compose up --build
-# Web UI:  http://localhost:8080
-# API:     http://localhost:8000/docs
 ```
-The API seeds a demo company on first boot. Sign in with `admin@marsad.local` / `MarsadAdmin1`.
 
-### Option B: Backend only (local, SQLite)
+The console is then on http://localhost:8080 and the API, with its own documentation, on http://localhost:8000/docs. The first start fills the empty database with the made up company and three accounts, for a trial on your own machine only:
+
+| Email | Password | Role |
+| --- | --- | --- |
+| `admin@marsad.local` | `MarsadAdmin1` | admin |
+| `analyst@marsad.local` | `MarsadAnalyst1` | analyst |
+| `viewer@marsad.local` | `MarsadViewer1` | viewer |
+
+### With your own data
+
+Start with an empty database and a secret of your own, then create the first account:
+
+```bash
+export MARSAD_DEMO=0
+export MARSAD_SECRET_KEY="$(openssl rand -hex 32)"
+docker compose up --build -d
+docker compose exec api python -m app.account you@example.com --name "Your Name" --role admin
+```
+
+The same command gives an existing account a new password. Put a proxy with TLS in front of the console before anyone else uses it.
+
+### The API alone
+
 ```bash
 cd backend
 pip install -r requirements-dev.txt
-python -m app.seed                      # create demo data
-uvicorn app.main:app --reload           # http://localhost:8000/docs
-pytest -q                               # run the test suite
+python -m app.seed
+uvicorn app.main:app --reload
 ```
-Then open `frontend/index.html?api=http://localhost:8000` in a browser.
 
-### Option C: Just the demo
-Open [the live demo](https://siteq8.github.io/Marsad/), the SPA runs fully in-browser against a bundled dataset, no backend required.
+It keeps its data in `marsad.db`, an SQLite file. To use the console with it, serve `frontend/` on the same machine and open it with `?api=http://localhost:8000`.
 
-## Default logins (demo seed: change in production)
+## What it does
 
-| Email | Password | Role |
-|---|---|---|
-| admin@marsad.local | MarsadAdmin1 | admin |
-| analyst@marsad.local | MarsadAnalyst1 | analyst |
-| viewer@marsad.local | MarsadViewer1 | viewer |
+**Reads scans.** A Nessus export (`.nessus`) or a CSV file. A finding is one vulnerability on one asset and port. When the next scan has it again it is updated and not added twice, and when it was fixed and came back it is opened again.
 
-## Testing
+**Ranks them.** The score is the CVSS out of 100, multiplied by how much the asset matters (1.6, 1.3, 1.0 or 0.7), and by 1.25 when the asset faces the internet. It stops at 100. A CVSS 7.5 on a critical server that faces the internet scores 100, and the same flaw on a test machine scores 52.5. The CVSS itself is worked out from the version 3.1 vector.
+
+**Sets a date.** Seven days for a critical finding, 30 for high, 90 for medium and 180 for low, counted from the day it was first seen. The table is in `backend/app/config.py`.
+
+**Follows the work.** Open, triaged, in progress, then fixed, accepted or not real. Each change is written down with the name of the person who made it.
+
+**Separates roles.** A viewer reads. An analyst imports scans and changes findings, assets and vulnerabilities. An admin also manages accounts and deletes assets. The API checks the role on every change.
+
+![The findings, with their dates and states](docs/screenshots/findings.png)
+
+## Settings
+
+| Variable | Default | |
+| --- | --- | --- |
+| `DATABASE_URL` | `sqlite:///./marsad.db` | Set by Docker Compose to PostgreSQL |
+| `MARSAD_SECRET_KEY` | a known value | Signs the sessions. Set your own, because anyone who knows it can sign in as anyone |
+| `MARSAD_TOKEN_TTL_MIN` | `480` | Minutes before a session ends |
+| `MARSAD_CORS` | `*` | The addresses a console may call the API from |
+| `MARSAD_DEMO` | `1` | `0` starts the container with an empty database |
+
+## Limits
+
+- It does not scan. It reads the file your scanner writes, and only when somebody imports it.
+- The score stops at 100, so on the assets that matter most many findings share it. Those are then ordered by their CVSS.
+- Findings that carry only a version 2 vector keep the score Nessus gave them.
+- There is no single sign on and no link to a ticketing system.
+- Accounts and assets are added through the API or the command line. The console has no page for them yet.
+
+## Tests
 
 ```bash
-cd backend && pytest -q
+cd backend
+pytest -q
 ```
-24 tests cover the CVSS engine (against published vectors), contextual scoring and SLAs, the auth/RBAC flow, the remediation workflow, and scanner-import de-duplication. CI runs them on every push (`.github/workflows/ci.yml`).
 
-## Project status
+They cover the CVSS engine against published scores, the ranking, the dates, the roles, the life of a finding and both kinds of import, and they run on every push.
 
-This is a production-shaped **core platform**, built to be run and extended, the data model, auth, scoring, workflow, importers and dashboards are real and tested. It is a foundation, not a finished commercial product: a full enterprise rollout would add SSO/SAML, scheduled scanner connectors (API pulls from Tenable/Qualys), ticketing integrations (Jira/ServiceNow), historical trend analytics, and per-team scoping. The architecture is deliberately laid out to make those additions incremental. Contributions welcome.
+## Files
 
-## Security
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) describes how it is built and [docs/API.md](docs/API.md) lists the API.
 
-Passwords are bcrypt-hashed; the API is stateless JWT with server-side RBAC on every mutation. The seeded credentials and default `MARSAD_SECRET_KEY` are for local use only, override them before any real deployment. Please report vulnerabilities via a private issue rather than a public PR.
+The folder `docs/` is also the project page. It shows the console of `frontend/`: after a change there, copy `frontend/assets` over `docs/assets`. The made up company comes from the backend, with `python -m app.sample > ../docs/assets/demo-data.js`.
 
-## Author
+## Reporting a problem
 
-**Ali AlEnezi**, [3li.info](https://3li.info) · [@SiteQ8](https://github.com/SiteQ8) · Site@hotmail.com
+If you find a security problem in Marsad, write to Site@hotmail.com and please do not open a public issue.
 
-Sister projects: [Ghirbal](https://siteq8.github.io/Ghirbal/) · [Diwan](https://siteq8.github.io/Diwan/) · [NCA-ECC-Crosswalk](https://siteq8.github.io/NCA-ECC-Crosswalk/)
+<!-- about -->
+## The author and the book
 
-MIT License, see [LICENSE](LICENSE).
+<a href="https://cyberingulf.3li.info/"><img src="docs/about/books-en.webp" width="360" align="right" alt="The two books standing side by side, the English textbook in front and the Arabic reference behind it"></a>
+
+Marsad is by [Ali AlEnezi](https://3li.info), a senior security architect in Kuwait who leads security architecture at one of the largest financial institutions in the country and chairs cybersecurity risk committees in the financial sector in Kuwait and the Arabian Gulf.
+
+Its information is used to update his textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/). When the way the tool ranks findings changes, or a time limit proves wrong in practice, the pages of the book on managing findings to closure are checked against it. It adds:
+
+- One vulnerability on two machines: why it scores 100 on the shop server and 52.5 on a test machine (chapter 5, Principles of Security Engineering and Risk)
+- An exercise with a made up company and 36 findings: what gets fixed this week (chapter 19, Security Operations, Threat Intelligence and Incident Response)
+- How long a fix may take, from 7 days for a critical vulnerability to 180 for a low one (chapter 20, Offensive Security and Assurance)
+- The life of a finding from the day it is seen to the day it is closed, and who may accept the risk (chapter 20, Offensive Security and Assurance)
+
+The [About page](https://siteq8.github.io/Marsad/about/) shows where each of these lands in the book.
+
+<br clear="both">
+
+<div dir="rtl">
+
+## عن الأداة والكتاب
+
+<a href="https://gulfcyber.3li.info/"><img src="docs/about/books-ar.webp" width="360" align="left" alt="الكتابان واقفان جنبا إلى جنب، المرجع العربي في الأمام والكتاب الإنجليزي خلفه"></a>
+
+مرصد أداة لفريق إدارة الثغرات في المؤسسة، تأخذ نتائج الفحص وترتبها بحسب أهمية الجهاز الذي وجدت عليه، وتحدد لكل ثغرة موعدا لإصلاحها وتظهر ما تأخر منها.
+
+أعدها [علي العنزي](https://3li.info)، وهو مهندس وقيادي في أمن المعلومات يقود هندسة الأمن في إحدى كبرى المؤسسات المالية في الكويت، ويرأس لجانا لمخاطر الأمن السيبراني في القطاع المالي في الكويت والخليج العربي.
+
+تستخدم معلومات الأداة في تحديث كتابه [«المرجع الخليجي الشامل في الأمن السيبراني»](https://gulfcyber.3li.info/).
+
+حين تتغير طريقة حساب الأولوية في الأداة، أو يظهر في التجربة أن مهلة من مهل الإصلاح لا تناسب الواقع، يراجع عليها قسم إدارة الثغرات والتحديثات في الكتاب.
+
+- ثغرة واحدة على جهازين: لماذا تأخذ 100 على خادم المتجر و52.5 على جهاز التجارب (الفصل 3، إدارة المخاطر)
+- مهل الإصلاح بحسب الخطورة، من 7 أيام للثغرة الحرجة إلى 180 يوما للمنخفضة (الفصل 8، أمن الأنظمة ونقاط النهاية)
+- مراحل الثغرة من يوم اكتشافها إلى يوم إغلاقها، ومن يحق له قبول خطرها (الفصل 8، أمن الأنظمة ونقاط النهاية)
+- تمرين على شركة متخيلة فيها 36 نتيجة: ما الذي يصلح هذا الأسبوع (الفصل 8، أمن الأنظمة ونقاط النهاية)
+
+في [صفحة عن الأداة](https://siteq8.github.io/Marsad/about/ar/) موضع كل إضافة من فصول الكتاب.
+
+<br clear="both">
+
+</div>
+<!-- /about -->
+
+## License
+
+MIT, see [LICENSE](LICENSE).

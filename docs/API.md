@@ -1,102 +1,84 @@
-# Marsad — API Reference
+# The API
 
-Base URL: `/api`. All responses are JSON. Interactive docs (Swagger UI) are served
-at `/docs` and the OpenAPI schema at `/openapi.json` when the API is running.
+Everything is under `/api` and answers in JSON. A running server documents itself at `/docs`.
 
-## Authentication
+## Signing in
 
-Marsad uses JWT bearer tokens. Obtain one from `/api/auth/login`, then send it as
-`Authorization: Bearer <token>` on every subsequent request.
+`POST /api/auth/login` takes a form with `username` and `password`, and answers with a token:
 
-### `POST /api/auth/login`
-Form-encoded (`application/x-www-form-urlencoded`): `username`, `password`.
 ```json
-{ "access_token": "eyJ…", "token_type": "bearer", "role": "analyst", "full_name": "SOC Analyst" }
+{ "access_token": "eyJ...", "token_type": "bearer", "role": "analyst", "full_name": "Security Analyst" }
 ```
 
-### `GET /api/auth/me`
-Returns the current user.
+Send it with every other request as `Authorization: Bearer <token>`. `GET /api/auth/me` returns the account it belongs to.
 
-## Roles
+| Role | What it may do |
+| --- | --- |
+| `viewer` | Read everything |
+| `analyst` | Also import scans, and change findings, assets and vulnerabilities |
+| `admin` | Also manage accounts and delete assets |
 
-| Role | Capabilities |
-|---|---|
-| `viewer` | Read everything (dashboards, findings, assets). No writes. |
-| `analyst` | Everything a viewer can, plus create/import/triage findings, change status, manage assets & vulnerabilities. |
-| `admin` | Everything, plus user management and asset deletion. |
+A request the role does not allow is answered with `403`.
 
-A `403` is returned when a role is insufficient.
+## Accounts, for an admin
 
-## Users (admin only)
-
-- `GET /api/users` — list users
-- `POST /api/users` — create `{ email, full_name, password, role }`
+| Request | What it does |
+| --- | --- |
+| `GET /api/users` | Lists the accounts |
+| `POST /api/users` | Adds one: `email`, `full_name`, `password`, `role` |
 
 ## Assets
 
-- `GET /api/assets?q=` — list/search
-- `POST /api/assets` *(analyst+)* — create
-- `PUT /api/assets/{id}` *(analyst+)* — update
-- `DELETE /api/assets/{id}` *(admin)* — delete
+| Request | Who | What it does |
+| --- | --- | --- |
+| `GET /api/assets?q=` | anyone | Lists or searches |
+| `POST /api/assets` | analyst | Adds one |
+| `PUT /api/assets/{id}` | analyst | Changes one |
+| `DELETE /api/assets/{id}` | admin | Removes one, with its findings |
 
-Asset body:
 ```json
-{ "name": "web-prod-01", "ip_address": "203.0.113.10", "asset_type": "Server",
-  "environment": "production", "business_unit": "Digital", "criticality": 4,
-  "internet_facing": true }
+{ "name": "shop-web-1", "ip_address": "203.0.113.10", "asset_type": "Server",
+  "environment": "production", "business_unit": "Online shop",
+  "criticality": 4, "internet_facing": true }
 ```
-`criticality` is 1 (low) – 4 (critical) and feeds the contextual risk score.
+
+`criticality` goes from 1, matters little, to 4, matters most.
 
 ## Vulnerabilities
 
-- `GET /api/vulnerabilities?q=` — list/search (sorted by CVSS desc)
-- `POST /api/vulnerabilities` *(analyst+)* — create
+`GET /api/vulnerabilities?q=` lists or searches them, highest CVSS first. `POST /api/vulnerabilities` adds one. A `cvss_vector` is checked and scored by the server, and a wrong one is answered with `422`.
 
-On create, if `cvss_vector` is supplied it is validated and scored server-side;
-an invalid vector returns `422`.
 ```json
-{ "title": "Log4Shell", "cve_id": "CVE-2021-44228",
+{ "title": "Log4Shell in Apache Log4j", "cve_id": "CVE-2021-44228",
   "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H" }
 ```
 
 ## Findings
 
-- `GET /api/findings` — filters: `status`, `severity`, `asset_id`, `overdue`, `sort` (`risk|due|first_seen`)
-- `GET /api/findings/{id}` — full detail with asset, vulnerability, comments, and computed `overdue`
-- `POST /api/findings` *(analyst+)* — `{ asset_id, vulnerability_id, port?, detail?, assigned_to? }`
-- `PATCH /api/findings/{id}/status` *(analyst+)* — `{ status, assigned_to? }`; auto-logs a comment and sets `resolved_at`
-- `POST /api/findings/{id}/comments` *(analyst+)* — `{ body }`
+| Request | Who | What it does |
+| --- | --- | --- |
+| `GET /api/findings` | anyone | Lists them. Narrow it with `status`, `severity`, `asset_id` and `overdue`, and order it with `sort`: `risk`, `due` or `first_seen` |
+| `GET /api/findings/{id}` | anyone | One finding with its asset, vulnerability and comments |
+| `POST /api/findings` | analyst | Adds one: `asset_id`, `vulnerability_id`, and optionally `port`, `detail`, `assigned_to` |
+| `PATCH /api/findings/{id}/status` | analyst | Changes the state, and optionally `assigned_to`. The change is written down as a comment |
+| `POST /api/findings/{id}/comments` | analyst | Adds a comment: `body` |
 
-Statuses: `open`, `triaged`, `in_progress`, `remediated`, `accepted`, `false_positive`.
+The states are `open`, `triaged`, `in_progress`, `remediated`, `accepted` and `false_positive`.
 
-## Scan import
+## Importing a scan
 
-### `POST /api/findings/import` *(analyst+)*
-`multipart/form-data` with a `file` field. Auto-detects Nessus XML vs CSV.
+`POST /api/findings/import`, for an analyst, takes a form with the scan in `file` and tells Nessus from CSV by itself.
+
 ```json
 { "source": "nessus", "findings_created": 42, "findings_updated": 8 }
 ```
-Re-importing a later scan updates `last_seen` on existing findings and reopens any
-that had been marked remediated but reappeared — it does not create duplicates.
 
-**CSV columns** (case-insensitive, flexible): `host`/`hostname`/`name`, `ip`,
-`cve`, `name`/`title`, `cvss_vector`, `port`, `severity`, `description`, `remediation`.
+The columns of a CSV file can be in any order and any case: `host` or `hostname`, `ip`, `cve`, `name` or `title`, `cvss_vector`, `port`, `severity`, `description`, `remediation`.
 
-## Dashboard
+## The overview
 
-### `GET /api/dashboard`
-```json
-{
-  "totals": { "assets": 12, "vulnerabilities": 12, "open_findings": 45,
-              "overdue": 36, "mttr_days": 21.7 },
-  "by_severity": { "Critical": 21, "High": 13, "Medium": 11, "Low": 0, "Info": 0 },
-  "by_status": { "open": 30, "triaged": 6, "remediated": 12, "accepted": 8 },
-  "top_risks": [ { "id": 3, "risk_score": 100.0, "title": "PAN-OS …",
-                   "cve": "CVE-2024-3400", "severity": "Critical",
-                   "asset": "web-prod-01", "status": "open", "overdue": true } ]
-}
-```
+`GET /api/dashboard` returns the totals, the open findings by severity, all findings by state, and the ten with the highest score.
 
 ## Health
 
-`GET /api/health` → `{ "status": "ok", "app": "Marsad", "version": "1.0.0" }` (no auth).
+`GET /api/health` answers without a sign in: `{ "status": "ok", "app": "Marsad", "version": "1.0.0" }`.

@@ -1,151 +1,202 @@
-/* Marsad SPA controller: login, routing, and the four views. Vanilla JS. */
+// The console: an overview, the findings, the assets and the import of a scan.
 (function () {
-  const $ = s => document.querySelector(s);
-  const $$ = s => document.querySelectorAll(s);
-  const el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
-  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const fmtDate = s => s ? new Date(s).toISOString().slice(0, 10) : '—';
-  const riskColor = r => r >= 80 ? 'var(--crit)' : r >= 55 ? 'var(--high)' : r >= 30 ? 'var(--med)' : 'var(--low)';
-  const STATUSES = ['open', 'triaged', 'in_progress', 'remediated', 'accepted', 'false_positive'];
-  function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 1600); }
+  const app = document.getElementById('app');
+  const LEVELS = ['Critical', 'High', 'Medium', 'Low', 'Info'];
+  const STATES = { open: 'Open', triaged: 'Triaged', in_progress: 'In progress', remediated: 'Fixed', accepted: 'Accepted', false_positive: 'Not real' };
+  const WAITING = ['open', 'triaged', 'in_progress'];
+  const WEIGHT = { 4: 'Critical', 3: 'High', 2: 'Medium', 1: 'Low' };
+  const PAGE = 12;
+  const ICONS = {
+    overview: 'M3 20h18M5 20a7 7 0 0 1 14 0M12 13V9m0 0 6-5',
+    findings: 'M4 6h16M4 12h16M4 18h9',
+    assets: 'M4 5h16v11H4zM9 20h6M12 16v4',
+    scan: 'M12 4v11m0 0 4-4m-4 4-4-4M4 20h16',
+  };
+  const NAMES = { overview: 'Overview', findings: 'Findings', assets: 'Assets', scan: 'Import' };
 
-  /* ── login ── */
-  $('#loginForm').addEventListener('submit', async e => {
-    e.preventDefault();
-    $('#loginErr').textContent = '';
-    try {
-      const { demo } = await API.login($('#email').value.trim(), $('#password').value);
-      $('#login').style.display = 'none';
-      $('#app').classList.add('on');
-      $('#whoName').textContent = API.name;
-      $('#whoRole').textContent = API.role;
-      $('#demoBanner').style.display = demo ? 'block' : 'none';
-      go('dashboard');
-    } catch (err) {
-      $('#loginErr').textContent = err.status === 401 ? 'Incorrect email or password.' : 'Could not sign in. ' + err.message;
+  /* ---------- small helpers ---------- */
+  // el('td', { class: 'score' }, 'text', node, ...) makes an element. text is always set as text, never as markup
+  function el(tag, props, ...inside) {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(props || {})) {
+      if (v === undefined || v === false) continue;
+      if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v === true ? '' : v);
     }
-  });
-  $('#logout').addEventListener('click', () => location.reload());
-
-  /* ── router ── */
-  const views = { dashboard: renderDashboard, findings: renderFindings, assets: renderAssets, import: renderImport };
-  function go(v) {
-    $$('.nav-btn').forEach(b => b.classList.toggle('on', b.dataset.view === v));
-    $$('.view').forEach(x => x.classList.toggle('on', x.id === 'v-' + v));
-    views[v]();
+    n.append(...inside.filter((x) => x !== undefined && x !== null && x !== ''));
+    return n;
   }
-  $$('.nav-btn').forEach(b => b.addEventListener('click', () => go(b.dataset.view)));
-
-  /* ── dashboard ── */
-  async function renderDashboard() {
-    const d = await API.dashboard();
-    const t = d.totals;
-    $('#kpis').innerHTML = `
-      <div class="kpi"><h4>Open findings</h4><div class="n amber">${t.open_findings}</div><div class="d">across ${t.assets} assets</div></div>
-      <div class="kpi"><h4>Overdue (SLA breached)</h4><div class="n crit">${t.overdue}</div><div class="d">need immediate action</div></div>
-      <div class="kpi"><h4>Mean time to remediate</h4><div class="n cyan">${t.mttr_days ?? '—'}${t.mttr_days != null ? '<span style="font-size:15px"> d</span>' : ''}</div><div class="d">rolling average</div></div>
-      <div class="kpi"><h4>Vulnerabilities tracked</h4><div class="n">${t.vulnerabilities}</div><div class="d">in catalog</div></div>`;
-
-    const sev = d.by_severity; const max = Math.max(1, ...Object.values(sev));
-    $('#sevBars').innerHTML = ['Critical', 'High', 'Medium', 'Low', 'Info'].map(s => `
-      <div class="sevbar"><span class="lbl">${s}</span>
-        <span class="track"><i class="c-${s.toLowerCase()}" style="width:${sev[s] / max * 100}%"></i></span>
-        <span class="val">${sev[s] || 0}</span></div>`).join('');
-
-    $('#topRisks').innerHTML = d.top_risks.length ? `<table><thead><tr>
-        <th>Risk</th><th>Finding</th><th>Asset</th><th>Sev</th><th>Status</th></tr></thead><tbody>${
-      d.top_risks.map(r => `<tr>
-        <td><span class="riskpip" style="background:${riskColor(r.risk_score)}">${r.risk_score}</span></td>
-        <td>${esc(r.title)}${r.cve ? `<span class="t2">${esc(r.cve)}</span>` : ''}</td>
-        <td>${esc(r.asset)}${r.overdue ? ' <span class="overdue">⚠ overdue</span>' : ''}</td>
-        <td><span class="sev ${r.severity}">${r.severity}</span></td>
-        <td><span class="status ${r.status}">${r.status.replace('_', ' ')}</span></td></tr>`).join('')
-      }</tbody></table>` : '<div class="empty"><b>No open findings</b>Import a scan to populate the board.</div>';
+  function icon(name) {
+    const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS(s.namespaceURI, 'path');
+    s.setAttribute('viewBox', '0 0 24 24');
+    s.setAttribute('aria-hidden', 'true');
+    p.setAttribute('d', ICONS[name]);
+    s.append(p);
+    return s;
+  }
+  const thisYear = new Date().getFullYear();
+  function day(iso) {
+    if (!iso) return 'No date';
+    const d = new Date(iso);
+    return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: d.getFullYear() === thisYear ? undefined : 'numeric' });
+  }
+  const known = (cve, cvss) => [cve, 'CVSS ' + cvss.toFixed(1)].filter(Boolean).join(', ');
+  const level = (name) => el('span', { class: 'level ' + name }, name);
+  const table = (heads, rows) => el('table', { class: 'stack' }, el('thead', {}, el('tr', {}, ...heads.map((h) => el('th', { scope: 'col' }, h)))), el('tbody', {}, ...rows));
+  function say(text) {
+    let t = document.getElementById('toast');
+    if (!t) document.body.append(t = el('div', { id: 'toast', role: 'status' }));
+    t.textContent = text;
+    t.classList.add('on');
+    clearTimeout(say.timer);
+    say.timer = setTimeout(() => t.classList.remove('on'), 1800);
   }
 
-  /* ── findings ── */
-  let findingCache = [];
-  async function renderFindings() {
-    findingCache = await API.findings();
-    drawFindings();
+  /* ---------- the overview ---------- */
+  async function overview(pane) {
+    const d = await API.overview(), t = d.totals, most = Math.max(1, ...Object.values(d.by_severity));
+    const figure = (name, value, late) => el('div', {}, el('dt', {}, name), el('dd', { class: late && value ? 'late' : undefined }, String(value)));
+    pane.append(
+      el('h2', {}, 'Overview'),
+      el('dl', { class: 'figures', id: 'figures' },
+        figure('Open findings', t.open_findings), figure('Past their date', t.overdue, true), figure('Assets', t.assets),
+        figure('Days to close one, on average', t.mttr_days ?? 'None closed')),
+      el('div', { class: 'two' },
+        el('section', { id: 'first' }, el('h3', {}, 'Fix these first'),
+          d.top_risks.length ? table(['Score', 'Finding', 'Asset', 'Severity', 'State'], d.top_risks.map((r) => el('tr', {},
+            el('td', { class: 'score' }, r.risk_score.toFixed(0)),
+            el('td', {}, r.title, el('small', {}, known(r.cve, r.cvss_score))),
+            el('td', { 'data-h': 'Asset', class: 'whole-name' }, r.asset),
+            el('td', { 'data-h': 'Severity' }, level(r.severity)),
+            el('td', { 'data-h': 'State', class: r.overdue ? 'late' : undefined }, STATES[r.status] + (r.overdue ? ', late' : ''))))) : el('p', { class: 'none' }, 'Nothing is open. Import a scan to begin.')),
+        el('section', { id: 'levels' }, el('h3', {}, 'Open by severity'),
+          el('ul', { class: 'bars' }, ...LEVELS.map((l) => el('li', { class: l }, el('span', {}, l), el('b', {}, String(d.by_severity[l] || 0)), el('i', { style: '--w: ' + (d.by_severity[l] || 0) / most })))),
+          el('p', { class: 'note' }, 'The score is the CVSS out of 100, multiplied by how much the asset matters, and by 1.25 when it faces the internet. It stops at 100.'))));
   }
-  function drawFindings() {
-    const q = $('#fQ').value.toLowerCase();
-    const sev = $('#fSev').value, st = $('#fStatus').value, od = $('#fOverdue').checked;
-    let list = findingCache.filter(f => {
-      if (sev && f._sev !== sev) return false;
-      if (st && f.status !== st) return false;
-      if (od && !f.overdue) return false;
-      if (q && !((f._title || '') + (f._cve || '') + (f._asset || '')).toLowerCase().includes(q)) return false;
-      return true;
-    });
-    $('#fCount').textContent = `${list.length} finding${list.length === 1 ? '' : 's'}`;
-    const canWrite = API.canWrite();
-    $('#findingsTable').innerHTML = list.length ? `<table><thead><tr>
-        <th>Risk</th><th>Finding</th><th>Asset</th><th>Severity</th><th>Due</th><th>Owner</th><th>Status</th></tr></thead><tbody>${
-      list.map(f => `<tr>
-        <td><span class="riskpip" style="background:${riskColor(f.risk_score)}">${f.risk_score}</span></td>
-        <td>${esc(f._title)}${f._cve ? `<span class="t2">${esc(f._cve)}</span>` : ''}</td>
-        <td>${esc(f._asset)}</td>
-        <td><span class="sev ${f._sev}">${f._sev}</span></td>
-        <td>${f.overdue ? `<span class="overdue">${fmtDate(f.due_date)} ⚠</span>` : `<span class="due-ok">${fmtDate(f.due_date)}</span>`}</td>
-        <td>${esc(f.assigned_to || '—')}</td>
-        <td><select class="row-status" data-id="${f.id}" ${canWrite ? '' : 'disabled title="Read-only role"'}>${
-          STATUSES.map(s => `<option value="${s}" ${f.status === s ? 'selected' : ''}>${s.replace('_', ' ')}</option>`).join('')
-        }</select></td></tr>`).join('')
-      }</tbody></table>` : '<div class="empty"><b>Nothing matches these filters</b>Try clearing them.</div>';
 
-    $$('.row-status').forEach(sel => sel.addEventListener('change', async e => {
-      const id = +e.target.dataset.id, status = e.target.value;
+  /* ---------- the findings ---------- */
+  let shown = PAGE;
+  async function findings(pane) {
+    const all = await API.findings();
+    const q = el('input', { type: 'search', id: 'q', placeholder: 'a name, a CVE or an asset' });
+    const sev = el('select', { id: 'sev' }, el('option', { value: '' }, 'All'), ...LEVELS.map((l) => el('option', {}, l)));
+    const state = el('select', { id: 'state' }, el('option', { value: 'waiting' }, 'Still open'), el('option', { value: '' }, 'All'), ...Object.entries(STATES).map(([v, n]) => el('option', { value: v }, n)));
+    const late = el('input', { type: 'checkbox', id: 'late' });
+    const list = el('div', { id: 'rows' });
+    shown = PAGE;
+
+    function draw() {
+      const text = q.value.trim().toLowerCase();
+      const some = all.filter((f) => (!sev.value || f.severity === sev.value) && (!state.value || f.status === state.value || (state.value === 'waiting' && WAITING.includes(f.status))) && (!late.checked || f.overdue)
+        && (!text || [f.title, f.cve_id, f.asset_name].join(' ').toLowerCase().includes(text)));
+      const rows = some.slice(0, shown).map((f) => el('tr', {},
+        el('td', { class: 'score' }, f.risk_score.toFixed(0)),
+        el('td', {}, f.title, el('small', {}, known(f.cve_id, f.cvss_score))),
+        el('td', { 'data-h': 'Asset', class: 'whole-name' }, f.asset_name),
+        el('td', { 'data-h': 'Severity' }, level(f.severity)),
+        el('td', { 'data-h': 'Fix by', class: f.overdue ? 'whole-name late' : 'whole-name' }, day(f.due_date) + (f.overdue ? ', late' : '')),
+        el('td', { 'data-h': 'Owner' }, f.assigned_to || 'Nobody yet'),
+        el('td', { 'data-h': 'State' }, el('select', { class: 'pick', disabled: !API.canWrite(), 'aria-label': 'State of ' + f.title + ' on ' + f.asset_name, onchange: (e) => move(f, e.target) },
+          ...Object.entries(STATES).map(([v, n]) => el('option', { value: v, selected: v === f.status }, n))))));
+      list.replaceChildren(some.length ? table(['Score', 'Finding', 'Asset', 'Severity', 'Fix by', 'Owner', 'State'], rows) : el('p', { class: 'none' }, 'No finding matches.'),
+        el('div', { class: 'under' }, el('span', {}, some.length + (some.length === 1 ? ' finding' : ' findings') + ', highest score first'),
+          some.length > shown && el('button', { type: 'button', class: 'btn', onclick: () => { shown = some.length; draw(); } }, 'Show all ' + some.length) || ''));
+    }
+    async function move(f, box) {
       try {
-        await API.setStatus(id, status);
-        const f = findingCache.find(x => x.id === id);
-        if (f) { f.status = status; f.overdue = ['open', 'triaged', 'in_progress'].includes(status) && new Date(f.due_date) < new Date(); }
-        toast(`Status set to ${status.replace('_', ' ')}`);
-        drawFindings();
-      } catch (err) { toast('Update failed: ' + err.message); }
-    }));
-  }
-  ['fQ', 'fSev', 'fStatus'].forEach(id => $('#' + id).addEventListener('input', drawFindings));
-  $('#fOverdue').addEventListener('change', drawFindings);
-
-  /* ── assets ── */
-  async function renderAssets() {
-    const assets = await API.assets();
-    const critLabel = { 4: 'Critical', 3: 'High', 2: 'Medium', 1: 'Low' };
-    const critClass = { 4: 'Critical', 3: 'High', 2: 'Medium', 1: 'Low' };
-    $('#assetsTable').innerHTML = `<table><thead><tr>
-        <th>Asset</th><th>Type</th><th>Environment</th><th>Business unit</th><th>Exposure</th><th>Criticality</th></tr></thead><tbody>${
-      assets.map(a => `<tr>
-        <td>${esc(a.name)}<span class="t2">${esc(a.ip_address || '')}</span></td>
-        <td>${esc(a.asset_type)}</td>
-        <td>${esc(a.environment)}</td>
-        <td>${esc(a.business_unit || '—')}</td>
-        <td>${a.internet_facing ? '<span class="sev High">Internet-facing</span>' : '<span class="status">Internal</span>'}</td>
-        <td><span class="sev ${critClass[a.criticality]}">${critLabel[a.criticality] || a.criticality}</span></td></tr>`).join('')
-      }</tbody></table>`;
+        await API.setStatus(f.id, box.value);
+        f.status = box.value;
+        f.overdue = WAITING.includes(f.status) && Boolean(f.due_date) && new Date(f.due_date) < new Date();
+        say('Saved as ' + STATES[f.status].toLowerCase());
+      } catch (e) { say(e.message); }
+      draw();
+    }
+    [q, sev, state, late].forEach((n) => n.addEventListener('input', () => { shown = PAGE; draw(); }));
+    pane.append(el('h2', {}, 'Findings'), el('p', { class: 'lead' }, 'One line for each vulnerability on each asset. Change the state as the work moves.'),
+      el('form', { class: 'filters', id: 'filters', onsubmit: (e) => e.preventDefault() },
+        el('label', { class: 'field wide' }, 'Search', q), el('label', { class: 'field' }, 'Severity', sev), el('label', { class: 'field' }, 'State', state),
+        el('label', { class: 'tick' }, late, 'Late only')), list);
+    draw();
   }
 
-  /* ── import ── */
-  function renderImport() {
-    $('#importResult').style.display = 'none';
-    if (API.isDemo) $('#importNote').textContent = 'Demo mode: import is disabled. Run the backend to ingest real Nessus / CSV scans.';
+  /* ---------- the assets ---------- */
+  async function assets(pane) {
+    const all = await API.assets();
+    pane.append(el('h2', {}, 'Assets'), el('p', { class: 'lead' }, 'What each asset is worth to the organisation, and whether the internet can reach it, decide how high its findings rank.'),
+      el('div', { style: 'margin-top: 24px' }, table(['Asset', 'Kind', 'Environment', 'Owner unit', 'Reached from', 'Matters'], all.map((a) => el('tr', {},
+        el('td', {}, a.name, a.ip_address && el('small', {}, a.ip_address)),
+        el('td', { 'data-h': 'Kind' }, a.asset_type),
+        el('td', { 'data-h': 'Environment' }, a.environment),
+        el('td', { 'data-h': 'Owner unit' }, a.business_unit || 'Not set'),
+        el('td', { 'data-h': 'Reached from' }, a.internet_facing ? 'The internet' : 'Inside'),
+        el('td', { 'data-h': 'Matters' }, level(WEIGHT[a.criticality] || 'Medium')))))));
   }
-  const drop = $('#drop'), fileInput = $('#scanFile');
-  drop.addEventListener('click', () => fileInput.click());
-  drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('drag'); });
-  drop.addEventListener('dragleave', () => drop.classList.remove('drag'));
-  drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('drag'); if (e.dataTransfer.files[0]) doImport(e.dataTransfer.files[0]); });
-  fileInput.addEventListener('change', e => { if (e.target.files[0]) doImport(e.target.files[0]); });
-  async function doImport(file) {
+
+  /* ---------- a scan ---------- */
+  async function scan(pane) {
+    const file = el('input', { type: 'file', accept: '.nessus,.csv,.xml', hidden: true });
+    const said = el('p', { class: 'said', role: 'status' });
+    async function take(f) {
+      if (!f || API.demo) return;
+      said.className = 'said';
+      said.textContent = 'Reading ' + f.name;
+      try {
+        const r = await API.read(f);
+        said.textContent = r.findings_created + (r.findings_created === 1 ? ' new finding' : ' new findings') + ', ' + r.findings_updated + ' seen again.';
+      } catch (e) {
+        said.className = 'said bad';
+        said.textContent = e.message;
+      }
+      file.value = '';
+    }
+    file.addEventListener('change', () => take(file.files[0]));
+    const box = el('div', { class: 'drop', id: 'drop' }, el('h3', { style: 'margin: 0' }, 'Drop a scan file here'),
+      el('p', {}, 'A Nessus export (.nessus) or a CSV file. A finding that is already here is updated and not added twice, and one that was fixed and came back is opened again.'),
+      el('button', { type: 'button', class: 'btn first', disabled: API.demo || !API.canWrite(), onclick: () => file.click() }, 'Choose a file'), file);
+    box.addEventListener('dragover', (e) => { e.preventDefault(); box.classList.add('over'); });
+    box.addEventListener('dragleave', () => box.classList.remove('over'));
+    box.addEventListener('drop', (e) => { e.preventDefault(); box.classList.remove('over'); take(e.dataTransfer.files[0]); });
+    pane.append(el('h2', {}, 'Import a scan'), el('p', { class: 'lead' }, API.demo ? 'This page has no server behind it, so it cannot read a file. On your own server it works like this.' : 'Marsad does not scan anything itself. It reads what your scanner found.'),
+      box, said,
+      el('section', { class: 'columns' }, el('h3', {}, 'The columns of a CSV file'), el('pre', {}, 'host,ip,cve,name,cvss_vector,port\nweb-1,192.0.2.9,CVE-2021-44228,Log4Shell,CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H,8080'),
+        el('p', { class: 'note' }, 'Also read when they are there: severity, description and remediation.')));
+  }
+
+  /* ---------- moving between them ---------- */
+  const parts = { overview, findings, assets, scan };
+  const pane = el('div', { class: 'pane' });
+  const nav = el('ul');
+  async function open(name) {
+    nav.querySelectorAll('button').forEach((b) => { if (b.dataset.view === name) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    const fresh = document.createDocumentFragment();
     try {
-      const r = await API.importScan(file);
-      const box = $('#importResult');
-      box.style.display = 'block';
-      box.textContent = r._demo
-        ? 'Demo mode — import is disabled here. With the backend running, this would parse the file and create findings.'
-        : `Imported from ${r.source}: ${r.findings_created} new finding(s), ${r.findings_updated} updated.`;
-      if (!r._demo) toast('Scan imported');
-    } catch (err) { toast('Import failed: ' + err.message); }
+      await parts[name](fresh);
+    } catch (e) {
+      fresh.append(el('p', { class: 'said bad' }, e.message));
+    }
+    pane.replaceChildren(fresh);
   }
+  function start() {
+    Object.keys(parts).forEach((name) => nav.append(el('li', {}, el('button', { type: 'button', 'data-view': name, onclick: () => open(name) }, icon(name), NAMES[name]))));
+    app.replaceChildren(el('nav', { class: 'side', id: 'side', 'aria-label': 'Console' },
+      !API.demo && el('div', { class: 'brand' }, el('img', { src: 'assets/mark.svg', width: 40, height: 40, alt: '' }), 'Marsad') || '', nav,
+      !API.demo && el('div', { class: 'who' }, API.user.name, el('span', {}, API.user.role), el('button', { type: 'button', onclick: () => location.reload() }, 'Sign out')) || ''), pane);
+    app.hidden = false;
+    return open('overview');
+  }
+
+  const form = document.getElementById('sign-in');
+  if (!form) return start();
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const err = form.querySelector('.err');
+    err.textContent = '';
+    try {
+      await API.login(form.elements.email.value.trim(), form.elements.password.value);
+    } catch (x) {
+      err.textContent = x.message;
+      return;
+    }
+    document.getElementById('login').hidden = true;
+    start();
+  });
 })();
