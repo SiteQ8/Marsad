@@ -1,10 +1,9 @@
 """
-Composite (contextual) risk scoring.
+The score a finding is ranked by.
 
-Raw CVSS answers "how bad is this vuln in the abstract". Enterprises need
-"how bad is this vuln *here*", a critical CVE on an internet-facing crown-jewel
-asset outranks the same CVE on an isolated dev box. Marsad folds asset context
-into a 0-100 contextual risk score used for prioritisation and dashboards.
+CVSS says how bad a vulnerability is in general. This score says how bad it is here:
+the CVSS score out of 100, multiplied by how much the asset matters and by 1.25 when
+the asset faces the internet. It stops at 100.
 """
 from __future__ import annotations
 import datetime as dt

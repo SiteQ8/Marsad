@@ -45,7 +45,8 @@ def get_or_create_asset(db: Session, *, name: str, ip: str | None,
 
 def get_or_create_vuln(db: Session, *, cve: str | None, title: str,
                        vector: str | None, description: str = "",
-                       remediation: str = "", fallback_severity: str | None = None) -> models.Vulnerability:
+                       remediation: str = "", fallback_severity: str | None = None,
+                       fallback_score: float = 0.0) -> models.Vulnerability:
     vuln = None
     if cve:
         vuln = db.query(models.Vulnerability).filter(models.Vulnerability.cve_id == cve).first()
@@ -54,7 +55,7 @@ def get_or_create_vuln(db: Session, *, cve: str | None, title: str,
     if vuln:
         return vuln
 
-    score, severity = 0.0, (fallback_severity or "Info")
+    score, severity = fallback_score, (fallback_severity or "Info")
     if vector:
         try:
             score = base_score(vector)
@@ -98,6 +99,13 @@ def upsert_finding(db: Session, *, asset: models.Asset, vuln: models.Vulnerabili
     return finding, True
 
 
+def _number(text: str) -> float:
+    try:
+        return min(max(float(text), 0.0), 10.0)
+    except ValueError:
+        return 0.0
+
+
 # ── Nessus ────────────────────────────────────
 def import_nessus(db: Session, xml_bytes: bytes, scan_import: models.ScanImport) -> tuple[int, int]:
     root = ET.fromstring(xml_bytes)
@@ -115,18 +123,18 @@ def import_nessus(db: Session, xml_bytes: bytes, scan_import: models.ScanImport)
                 continue  # skip informational plugins
             cve_el = item.find("cve")
             cve = cve_el.text.strip() if cve_el is not None and cve_el.text else None
-            vector = None
-            v = item.find("cvss3_vector") or item.find("cvss_vector")
-            if v is not None and v.text:
-                vector = v.text.strip()
-                if not vector.upper().startswith("CVSS") and "/" in vector:
-                    vector = "CVSS:3.1/" + vector
+            # the engine reads version 3 vectors. a finding that has only version 2 keeps the score Nessus gave it
+            vector = (item.findtext("cvss3_vector") or "").strip() or None
+            if vector and not vector.upper().startswith("CVSS"):
+                vector = "CVSS:3.1/" + vector
+            given = item.findtext("cvss3_base_score") or item.findtext("cvss_base_score") or ""
             title = item.get("pluginName", "Unnamed plugin")
             desc = (item.findtext("description") or "").strip()
             remediation = (item.findtext("solution") or "").strip()
             vuln = get_or_create_vuln(db, cve=cve, title=title, vector=vector,
                                       description=desc, remediation=remediation,
-                                      fallback_severity=["Info", "Low", "Medium", "High", "Critical"][min(severity, 4)])
+                                      fallback_severity=["Info", "Low", "Medium", "High", "Critical"][min(severity, 4)],
+                                      fallback_score=_number(given))
             _, is_new = upsert_finding(db, asset=asset, vuln=vuln,
                                        port=item.get("port"), detail=desc[:500],
                                        scan_import_id=scan_import.id)

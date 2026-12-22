@@ -118,6 +118,16 @@ class FindingOut(BaseModel):
     resolved_at: Optional[dt.datetime]
 
 
+class FindingRow(FindingOut):
+    """A finding as a list shows it, with the names behind its two ids."""
+    title: str
+    cve_id: Optional[str]
+    severity: str
+    cvss_score: float
+    asset_name: str
+    overdue: bool
+
+
 class FindingDetail(FindingOut):
     asset: AssetOut
     vulnerability: VulnOut

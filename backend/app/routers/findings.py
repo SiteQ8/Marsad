@@ -1,12 +1,12 @@
 import datetime as dt
 
 from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, contains_eager, joinedload
 
 from ..database import get_db
 from ..models import Finding, FindingStatus, Comment, ScanImport, Role, User
 from ..schemas import (
-    FindingCreate, FindingOut, FindingDetail, FindingStatusUpdate,
+    FindingCreate, FindingOut, FindingRow, FindingDetail, FindingStatusUpdate,
     CommentCreate, CommentOut,
 )
 from ..auth import require_role, get_current_user
@@ -19,7 +19,16 @@ from .. import models
 router = APIRouter(prefix="/api/findings", tags=["findings"])
 
 
-@router.get("", response_model=list[FindingOut])
+def _row(f: Finding) -> FindingRow:
+    return FindingRow(
+        **FindingOut.model_validate(f).model_dump(),
+        title=f.vulnerability.title, cve_id=f.vulnerability.cve_id,
+        severity=f.vulnerability.severity, cvss_score=f.vulnerability.cvss_score,
+        asset_name=f.asset.name, overdue=is_overdue(f.status.value, f.due_date),
+    )
+
+
+@router.get("", response_model=list[FindingRow])
 def list_findings(
     status: FindingStatus | None = None,
     severity: str | None = None,
@@ -28,7 +37,8 @@ def list_findings(
     sort: str = Query("risk", pattern="^(risk|due|first_seen)$"),
     db: Session = Depends(get_db), _=Depends(get_current_user),
 ):
-    query = db.query(Finding).join(Finding.vulnerability)
+    query = (db.query(Finding).join(Finding.vulnerability)
+             .options(contains_eager(Finding.vulnerability), joinedload(Finding.asset)))
     if status:
         query = query.filter(Finding.status == status)
     if asset_id:
@@ -37,10 +47,11 @@ def list_findings(
         query = query.filter(models.Vulnerability.severity == severity)
     order = {"risk": Finding.risk_score.desc(), "due": Finding.due_date.asc(),
              "first_seen": Finding.first_seen.desc()}[sort]
-    results = query.order_by(order).all()
+    # the score stops at 100, so findings that share it are told apart by their CVSS
+    rows = [_row(f) for f in query.order_by(order, models.Vulnerability.cvss_score.desc()).all()]
     if overdue is not None:
-        results = [f for f in results if is_overdue(f.status.value, f.due_date) == overdue]
-    return results
+        rows = [r for r in rows if r.overdue == overdue]
+    return rows
 
 
 @router.get("/{finding_id}", response_model=FindingDetail)
@@ -84,7 +95,7 @@ def update_status(finding_id: int, payload: FindingStatusUpdate,
     else:
         f.resolved_at = None
     db.add(Comment(finding_id=f.id, author=user.full_name,
-                   body=f"Status changed {prev.value} → {payload.status.value}"))
+                   body=f"Status changed from {prev.value} to {payload.status.value}"))
     db.commit()
     db.refresh(f)
     return f

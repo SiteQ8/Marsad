@@ -49,6 +49,17 @@ def test_login_bad_password():
     assert r.status_code == 401
 
 
+def test_account_command_adds_and_changes():
+    from app.account import save
+    assert "added as analyst" in save("new@t.local", "first-password", "New", "analyst")
+    assert "new password" in save("new@t.local", "second-password")
+    login = lambda pw: client.post("/api/auth/login", data={"username": "new@t.local", "password": pw})
+    assert login("first-password").status_code == 401
+    assert login("second-password").json()["role"] == "analyst"
+    with pytest.raises(ValueError):
+        save("new@t.local", "short")
+
+
 def test_viewer_cannot_create_asset():
     r = client.post("/api/assets", json={"name": "x"}, headers=tok("viewer@t.local"))
     assert r.status_code == 403
@@ -116,6 +127,34 @@ def test_csv_import_dedupes_on_reimport():
     # same scan again → updated, not duplicated
     r2 = client.post("/api/findings/import", files={"file": ("scan.csv", csv, "text/csv")}, headers=h)
     assert r2.json()["findings_created"] == 0 and r2.json()["findings_updated"] == 1
+
+
+def test_list_carries_the_names_a_table_needs():
+    rows = client.get("/api/findings", headers=tok("viewer@t.local")).json()
+    row = next(r for r in rows if r["title"] == "Log4Shell")
+    assert row["severity"] == "Critical" and row["cvss_score"] == 10.0
+    assert row["asset_name"] == "web-x" and row["cve_id"] == "CVE-2021-44228"
+    assert row["overdue"] is False
+
+
+def test_nessus_import_keeps_the_scores():
+    h = tok("analyst@t.local")
+    xml = b"""<?xml version="1.0"?><NessusClientData_v2><Report name="r"><ReportHost name="web-9">
+      <HostProperties><tag name="host-ip">192.0.2.77</tag></HostProperties>
+      <ReportItem port="443" severity="4" pluginName="Has version 3">
+        <cvss3_vector>CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H</cvss3_vector>
+        <cvss_vector>CVSS2#AV:N/AC:L/Au:N/C:C/I:C/A:C</cvss_vector><cvss_base_score>10.0</cvss_base_score>
+      </ReportItem>
+      <ReportItem port="80" severity="3" pluginName="Has version 2 only">
+        <cvss_vector>CVSS2#AV:N/AC:L/Au:N/C:P/I:P/A:P</cvss_vector><cvss_base_score>7.5</cvss_base_score>
+      </ReportItem>
+      <ReportItem port="0" severity="0" pluginName="Information"/>
+    </ReportHost></Report></NessusClientData_v2>"""
+    r = client.post("/api/findings/import", files={"file": ("scan.nessus", xml, "text/xml")}, headers=h)
+    assert r.json() == {"source": "nessus", "findings_created": 2, "findings_updated": 0}
+    rows = {f["title"]: f for f in client.get("/api/findings", headers=h).json()}
+    assert (rows["Has version 3"]["cvss_score"], rows["Has version 3"]["risk_score"]) == (9.8, 98.0)
+    assert (rows["Has version 2 only"]["cvss_score"], rows["Has version 2 only"]["severity"]) == (7.5, "High")
 
 
 def test_dashboard_shape():

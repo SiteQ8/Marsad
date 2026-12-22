@@ -20,9 +20,8 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(title=settings.APP_TITLE, version=settings.VERSION, lifespan=lifespan,
-              description="Enterprise vulnerability management: asset inventory, "
-                          "CVSS-scored findings, remediation workflow with SLAs, "
-                          "scanner import and executive dashboards.")
+              description="Takes in scan results, weighs each finding by the asset it is on, "
+                          "gives it a date to be fixed by and shows what is late.")
 
 app.add_middleware(
     CORSMiddleware,

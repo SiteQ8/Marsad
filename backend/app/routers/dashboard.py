@@ -24,7 +24,7 @@ def dashboard(db: Session = Depends(get_db), _=Depends(get_current_user)):
 
     overdue = [f for f in open_findings if is_overdue(f.status.value, f.due_date)]
 
-    # Mean time to remediate (days) over resolved findings.
+    # average days from first seen to closed, whether it was fixed, accepted or dismissed
     resolved = db.query(Finding).filter(Finding.resolved_at.isnot(None)).all()
     mttr = None
     if resolved:
@@ -33,14 +33,15 @@ def dashboard(db: Session = Depends(get_db), _=Depends(get_current_user)):
         if deltas:
             mttr = round(sum(deltas) / len(deltas), 1)
 
-    # Top risk-scored open findings for the leaderboard.
+    # the ten open findings with the highest score
     top = (db.query(Finding).join(Finding.vulnerability)
            .filter(Finding.status.in_(_OPEN))
-           .order_by(Finding.risk_score.desc()).limit(10).all())
+           .order_by(Finding.risk_score.desc(), Vulnerability.cvss_score.desc()).limit(10).all())
     top_out = [{
         "id": f.id, "risk_score": f.risk_score,
         "title": f.vulnerability.title, "cve": f.vulnerability.cve_id,
-        "severity": f.vulnerability.severity, "asset": f.asset.name,
+        "severity": f.vulnerability.severity, "cvss_score": f.vulnerability.cvss_score,
+        "asset": f.asset.name,
         "status": f.status.value,
         "overdue": is_overdue(f.status.value, f.due_date),
     } for f in top]

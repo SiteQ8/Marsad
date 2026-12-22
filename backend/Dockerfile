@@ -9,5 +9,5 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY app ./app
 
 EXPOSE 8000
-# Seed on first boot only if empty, then serve.
-CMD ["sh", "-c", "python -m app.seed || true; uvicorn app.main:app --host 0.0.0.0 --port 8000"]
+# an empty database gets the made up company, unless MARSAD_DEMO is 0
+CMD ["sh", "-c", "[ \"$MARSAD_DEMO\" = 0 ] || python -m app.seed; exec uvicorn app.main:app --host 0.0.0.0 --port 8000"]

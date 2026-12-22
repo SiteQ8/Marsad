@@ -18,6 +18,7 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://marsad:marsad@db:5432/marsad
       MARSAD_SECRET_KEY: ${MARSAD_SECRET_KEY:-change-me-in-production}
+      MARSAD_DEMO: ${MARSAD_DEMO:-1}
     depends_on:
       db:
         condition: service_healthy

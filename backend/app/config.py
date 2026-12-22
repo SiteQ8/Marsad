@@ -1,4 +1,4 @@
-"""Application configuration, environment-driven for 12-factor deployment."""
+"""Settings, read from the environment."""
 from __future__ import annotations
 import os
 from functools import lru_cache
@@ -6,7 +6,7 @@ from functools import lru_cache
 
 class Settings:
     APP_NAME: str = "Marsad"
-    APP_TITLE: str = "Marsad — Vulnerability Management Platform"
+    APP_TITLE: str = "Marsad, vulnerability management"
     VERSION: str = "1.0.0"
 
     # SQLite by default (zero-config dev); set DATABASE_URL to Postgres in prod:
