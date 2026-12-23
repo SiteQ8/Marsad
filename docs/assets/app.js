@@ -48,7 +48,7 @@
     return 'first seen ' + (days < 1 ? 'today' : days === 1 ? 'yesterday' : days + ' days ago');
   }
   const ORDER = 'Highest score first. Equal scores go by CVSS, then by age, the oldest first.';
-  const known = (cve, cvss, seen) => el('small', {}, (cve ? cve + ', ' : '') + 'CVSS ' + cvss.toFixed(1) + ', ', el('span', { class: 'whole-name' }, age(seen)));
+  const known = (cve, cvss, seen) => el('small', {}, cve && el('span', { class: 'whole-name' }, cve + ','), (cve ? ' ' : '') + 'CVSS\u00a0' + cvss.toFixed(1) + ', ', el('span', { class: 'whole-name' }, age(seen)));
   const level = (name) => el('span', { class: 'level ' + name }, name);
   const table = (heads, rows) => el('table', { class: 'stack' }, el('thead', {}, el('tr', {}, ...heads.map((h) => el('th', { scope: 'col' }, h)))), el('tbody', {}, ...rows));
   function say(text) {

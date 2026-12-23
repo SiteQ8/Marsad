@@ -11,40 +11,43 @@
 <meta property="og:title" content="Marsad: decide which vulnerability to fix first">
 <meta property="og:description" content="Takes in scan results, weighs each finding by the asset it is on, gives it a date to be fixed by and shows what is late.">
 <meta property="og:url" content="https://siteq8.github.io/Marsad/">
+<meta name="theme-color" content="#e9eeea">
 <link rel="icon" type="image/svg+xml" href="about/mark.svg">
 <link rel="stylesheet" href="assets/styles.css">
 <style>
-@font-face { font-family: 'Alexandria'; font-weight: 400; font-display: swap; src: url('about/fonts/alexandria-arabic-400.woff2') format('woff2'); unicode-range: U+0600-06FF; }
 .wrap { width: min(1200px, 100% - 2 * var(--margin)); margin-inline: auto; }
 .skip { position: absolute; left: 12px; top: -80px; z-index: 2; padding: 10px 16px; background: var(--accent); color: var(--on-accent); }
 .skip:focus { top: 12px; }
-.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 28px; min-height: 76px; padding-block: 10px; }
-.name { display: inline-flex; align-items: center; gap: 12px; color: var(--ink); font-weight: 600; font-size: 1.1875rem; text-decoration: none; }
-.name img { display: block; width: 44px; height: 44px; }
+.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 28px; min-height: 72px; padding-block: 8px; }
+.name { display: inline-flex; align-items: center; gap: 12px; color: var(--ink); font-weight: 600; font-size: 1.375rem; line-height: 1; text-decoration: none; }
+.name img { display: block; width: 40px; height: 40px; }
 .links { display: flex; flex-wrap: wrap; align-items: center; gap: 0 24px; }
-.links a, .links button { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: var(--soft); font-size: .9375rem; text-decoration: none; cursor: pointer; }
+.links a, .links button { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: var(--soft); font-size: 1.0625rem; text-decoration: none; cursor: pointer; }
 .links a:hover, .links button:hover { color: var(--ink); text-decoration: underline; }
-.intro { padding-block: 40px 36px; }
-.intro h1 { max-width: 15em; font-size: clamp(1.875rem, 1.3rem + 2.1vw, 3rem); line-height: 1.18; letter-spacing: -.016em; }
-.intro p { max-width: 62ch; margin-top: 14px; color: var(--soft); font-size: 1.0625rem; line-height: 1.7; }
-.app { min-height: 700px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); overflow: clip; }
+.intro { padding-block: 14px 24px; }
+.intro h1 { font-size: clamp(1.4375rem, 1.1rem + 1.4vw, 2rem); line-height: 1.3; }
+.app { min-height: 700px; border: 1px solid var(--line); border-top: 2px solid var(--ink); background: var(--panel); overflow: clip; }
 .after { margin-top: 14px; color: var(--soft); font-size: .9375rem; }
 .part { padding-top: 88px; }
-.part h2 { font-size: clamp(1.375rem, 1.2rem + .6vw, 1.75rem); line-height: 1.35; }
+.part h2 { font-size: clamp(1.4375rem, 1.2rem + .9vw, 1.875rem); line-height: 1.3; }
 .part > p, .half > p { max-width: 68ch; margin-top: 10px; color: var(--soft); }
 .half { min-width: 0; }
 .halves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 64px; margin-top: 28px; align-items: start; }
-.halves h3 { margin-bottom: 14px; font-size: 1.0625rem; line-height: 1.45; }
-.halves td:last-child, .halves th:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.halves h3 { margin-bottom: 14px; font-size: 1.125rem; line-height: 1.4; }
+.halves td:last-child, .halves th:last-child { text-align: right; }
+.halves td:last-child { font-family: var(--mono); }
 .halves pre + p { margin-top: 12px; }
 .limits { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 64px; margin-top: 20px; }
-.limits li { padding-block: 16px; border-top: 1px solid var(--line); }
-.foot { margin-top: 96px; border-top: 1px solid var(--line); }
-.foot .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 40px; padding-block: 28px 44px; color: var(--soft); font-size: .9375rem; }
+.limits li { padding-block: 14px; border-top: 1px solid var(--line); }
+.foot { margin-top: 96px; border-top: 1px solid var(--ink); color: var(--soft); }
+.foot [lang='ar'] { font-size: 1.2em; line-height: 1; }
+.foot .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 40px; padding-block: 28px 40px; font-size: 1rem; }
 @media (max-width: 900px) { .halves, .limits { grid-template-columns: minmax(0, 1fr); } .app { min-height: 0; } }
-@media (max-width: 700px) { .intro { padding-block: 24px 28px; } .links { gap: 0 20px; } .part { padding-top: 64px; } }
+@media (max-width: 480px) { .links { gap: 0 14px; } .links a, .links button { font-size: 1rem; } }
+@media (max-width: 700px) { .intro { padding-block: 8px 20px; } .part { padding-top: 64px; } .limits, .halves { gap: 0; } .halves { gap: 40px; } }
+@media (min-width: 481px) and (max-width: 700px) { .links { gap: 0 20px; } }
 </style>
-<meta property="og:image" content="https://siteq8.github.io/Marsad/about/share.jpg">
+<meta property="og:image" content="https://siteq8.github.io/Marsad/about/share-en.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="about/guide.css">
 </head>
@@ -55,7 +58,7 @@
   <nav class="links" aria-label="Main">
     <a href="#score">The score</a>
     <a href="#run">Run it</a>
-    <a class="sq-l" href="about/"><span data-l="ar" lang="ar">عن الأداة</span><span data-l="en" lang="en">About</span></a>
+    <a class="sq-l" href="about/"><span data-l="ar" lang="ar">كيف يعمل</span><span data-l="en" lang="en">How it works</span></a>
     <a href="https://github.com/SiteQ8/Marsad">GitHub</a>
     <button type="button" class="sq-l" data-tour><span data-l="ar" lang="ar">جولة</span><span data-l="en" lang="en">Tour</span></button>
   </nav>
@@ -63,8 +66,7 @@
 
 <main id="main" class="wrap">
   <section class="intro">
-    <h1>Decide which vulnerability to fix first</h1>
-    <p>Marsad takes in what your scanner found, weighs each finding by the asset it is on, gives it a date to be fixed by, and shows what is late.</p>
+    <h1>Which vulnerability to fix first, by when, and what is already late</h1>
   </section>
 
   <div class="app" id="app" hidden></div>
@@ -165,7 +167,7 @@ docker compose exec api python -m app.account \
     <p class="sq-n"></p>
     <div aria-live="polite">
       <div class="sq-step" data-at="#figures" hidden><h2><span data-l="ar" lang="ar" dir="rtl">الوضع في أربعة أرقام</span><span data-l="en" lang="en" dir="ltr">Four figures</span></h2><p><span data-l="ar" lang="ar" dir="rtl">ما لم يغلق بعد، وما تأخر منه، وعدد الأجهزة، ومتوسط الأيام حتى الإغلاق.</span><span data-l="en" lang="en" dir="ltr">What is still open, how much of it is late, how many assets there are and how long it takes to close a finding.</span></p></div>
-      <div class="sq-step" data-at="#first" hidden><h2><span data-l="ar" lang="ar" dir="rtl">ابدأ بهذه</span><span data-l="en" lang="en" dir="ltr">Start with these</span></h2><p><span data-l="ar" lang="ar" dir="rtl">عشر نتائج هي الأعلى درجة على أهم الأجهزة.</span><span data-l="en" lang="en" dir="ltr">The ten findings with the highest score.</span></p></div>
+      <div class="sq-step" data-at="#first" hidden><h2><span data-l="ar" lang="ar" dir="rtl">ابدأ بهذه</span><span data-l="en" lang="en" dir="ltr">Start with these</span></h2><p><span data-l="ar" lang="ar" dir="rtl">النتائج العشر الأعلى درجة.</span><span data-l="en" lang="en" dir="ltr">The ten findings with the highest score.</span></p></div>
       <div class="sq-step" data-at="#levels" hidden><h2><span data-l="ar" lang="ar" dir="rtl">بحسب الخطورة</span><span data-l="en" lang="en" dir="ltr">By severity</span></h2><p><span data-l="ar" lang="ar" dir="rtl">عدد ما لم يغلق في كل مستوى، وتحته كيف تحسب الدرجة.</span><span data-l="en" lang="en" dir="ltr">How many are open at each level, and how the score is worked out.</span></p></div>
       <div class="sq-step" data-at="#side" hidden><h2><span data-l="ar" lang="ar" dir="rtl">بقية الأداة</span><span data-l="en" lang="en" dir="ltr">The rest of the console</span></h2><p><span data-l="ar" lang="ar" dir="rtl">من شاشة النتائج تبدل حالة كل ثغرة، وبعدها الأجهزة ثم استيراد ملف الفحص.</span><span data-l="en" lang="en" dir="ltr">Under Findings you change the state of each one. The assets and the import of a scan come after it.</span></p></div>
       <div class="sq-step" data-at="#score .halves" hidden><h2><span data-l="ar" lang="ar" dir="rtl">من أين تأتي الدرجة</span><span data-l="en" lang="en" dir="ltr">Where the score comes from</span></h2><p><span data-l="ar" lang="ar" dir="rtl">وزن الجهاز في الحساب، والمهلة لكل مستوى من الخطورة.</span><span data-l="en" lang="en" dir="ltr">What an asset weighs in the sum, and the time each severity is given.</span></p></div>

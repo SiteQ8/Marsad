@@ -1,21 +1,14 @@
-<!-- logo -->
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/about/logo-dark.svg">
-    <img src="docs/about/logo.svg" height="84" alt="Marsad">
-  </picture>
-</p>
-<!-- /logo -->
+# <img src="docs/about/mark.svg" width="36" height="36" alt="" align="center"> Marsad
 
-# Marsad
+<!-- film -->
+![Ten seconds of Marsad: the findings of a made-up company in order, the late ones marked in red. The first is fixed and the next one moves up](docs/about/flow.gif)
 
-Marsad (مرصد is Arabic for an observatory) helps a team decide which vulnerability to fix first. It takes in what your scanner found, weighs each finding by the asset it is on, gives it a date to be fixed by, and shows what is late.
+Which vulnerability to fix first, by when, and what is already late.
 
-**[Open the console with a made-up company](https://siteq8.github.io/Marsad/)**
+**[Open it](https://siteq8.github.io/Marsad/)** | [How it works](https://siteq8.github.io/Marsad/about/) | [بالعربية](#بالعربية)
+<!-- /film -->
 
-![The overview: open findings, what is late and what to fix first](docs/screenshots/overview.png)
-
-It is a FastAPI service with a PostgreSQL database and a console in plain JavaScript.
+Marsad takes in what your scanner found, weighs each finding by the machine it is on and gives it a date to be fixed by. The film shows the sample it comes with, a made-up company with twelve machines, and what is late is marked in red. It is a FastAPI service with a PostgreSQL database and a console in plain JavaScript. The name is Arabic for an observatory (مرصد).
 
 ## Run it
 
@@ -71,11 +64,9 @@ It keeps its data in `marsad.db`, an SQLite file. To use the console with it, se
 
 **Separates roles.** A viewer reads. An analyst imports scans and changes findings, assets and vulnerabilities. An admin also manages accounts and deletes assets. The API checks the role on every change.
 
-![The findings, with their dates and states](docs/screenshots/findings.png)
-
 ## Settings
 
-| Variable | Default | |
+| Variable | Default | What it does |
 | --- | --- | --- |
 | `DATABASE_URL` | `sqlite:///./marsad.db` | Set by Docker Compose to PostgreSQL |
 | `MARSAD_SECRET_KEY` | a known value | Signs the sessions. Set your own, because anyone who knows it can sign in as anyone |
@@ -110,46 +101,34 @@ The folder `docs/` is also the project page. It shows the console of `frontend/`
 
 ## Reporting a problem
 
-If you find a security problem in Marsad, write to Site@hotmail.com and please do not open a public issue.
+If you find a security problem in Marsad, write to site@hotmail.com and please do not open a public issue.
 
 <!-- about -->
-## The author and the book
+## In my textbook
 
-<a href="https://cyberingulf.3li.info/"><img src="docs/about/books-en.webp" width="360" align="right" alt="The two books standing side by side, the English textbook in front and the Arabic reference behind it"></a>
+<a href="https://cyberingulf.3li.info/"><img src="docs/about/books-en.webp" width="280" align="right" alt="The two books standing side by side, the English textbook in front and the Arabic reference behind it"></a>
 
-Marsad is by [Ali AlEnezi](https://3li.info), a senior security architect in Kuwait who leads security architecture at one of the largest financial institutions in the country and chairs cybersecurity risk committees in the financial sector in Kuwait and the Arabian Gulf.
+The chapter on risk in my textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/), puts one flaw on two machines and gets two scores. The chapter on security operations has an exercise with this company: what gets fixed this week?
 
-Its information is used to update his textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/). The time limits and the ranking are tested by practice. What proves wrong is corrected in the tool, and in the pages of the book on managing findings to closure. It adds:
-
-- One vulnerability on two machines: why it scores 100 on the shop server and 52.5 on a test machine (chapter 5, Principles of Security Engineering and Risk)
-- An exercise with a made-up company and 36 findings: what gets fixed this week (chapter 19, Security Operations, Threat Intelligence and Incident Response)
-- How long a fix may take, from 7 days for a critical vulnerability to 180 for a low one (chapter 20, Offensive Security and Assurance)
-- The life of a finding from the day it is seen to the day it is closed, and who may accept the risk (chapter 20, Offensive Security and Assurance)
-
-The [About page](https://siteq8.github.io/Marsad/about/) shows where each of these lands in the book.
+Marsad is the work of [Ali AlEnezi](https://3li.info), a senior security architect in Kuwait. [My other tools](https://github.3li.info/)
 
 <br clear="both">
 
 <div dir="rtl">
 
-## عن الأداة والكتاب
+## بالعربية
 
-<a href="https://gulfcyber.3li.info/"><img src="docs/about/books-ar.webp" width="360" align="left" alt="الكتابان واقفان جنبا إلى جنب، المرجع العربي في الأمام والكتاب الإنجليزي خلفه"></a>
+<!-- film-ar -->
+أي ثغرة تصلح أولا، ومتى ينتهي وقتها، وأيها تأخر بالفعل.
 
-مرصد أداة لفريق إدارة الثغرات في المؤسسة، تأخذ نتائج الفحص وترتبها بحسب أهمية الجهاز الذي وجدت عليه، وتحدد لكل ثغرة موعدا لإصلاحها وتظهر ما تأخر منها.
+**[افتحها](https://siteq8.github.io/Marsad/)** | [شرحها](https://siteq8.github.io/Marsad/about/ar/)
+<!-- /film-ar -->
 
-الأداة من إعداد [علي العنزي](https://3li.info)، وهو مهندس وقيادي في أمن المعلومات يقود هندسة الأمن في إحدى كبرى المؤسسات المالية في الكويت، ويرأس لجانا لمخاطر الأمن السيبراني في القطاع المالي في الكويت والخليج العربي.
+<a href="https://gulfcyber.3li.info/"><img src="docs/about/books-ar.webp" width="280" align="left" alt="الكتابان واقفان جنبا إلى جنب، المرجع العربي في الأمام والكتاب الإنجليزي خلفه"></a>
 
-تستخدم معلومات الأداة في تحديث كتابه [«المرجع الخليجي الشامل في الأمن السيبراني»](https://gulfcyber.3li.info/).
+في فصل إدارة المخاطر من كتابي [«المرجع الخليجي الشامل في الأمن السيبراني»](https://gulfcyber.3li.info/) ثغرة واحدة على جهازين ودرجتان مختلفتان، وفي فصل أمن الأنظمة ونقاط النهاية مهل الإصلاح وتمرين على هذه الشركة: ما الذي يصلح هذا الأسبوع؟
 
-مهل الإصلاح وطريقة حساب الأولوية تختبرهما التجربة، فما لا يناسب الواقع منهما يعدل في الأداة وفي قسم إدارة الثغرات والتحديثات في الكتاب.
-
-- ثغرة واحدة على جهازين: لماذا تأخذ 100 على خادم المتجر و52.5 على جهاز التجارب (الفصل 3، إدارة المخاطر)
-- مهل الإصلاح بحسب الخطورة، من 7 أيام للثغرة الحرجة إلى 180 يوما للمنخفضة (الفصل 8، أمن الأنظمة ونقاط النهاية)
-- مراحل الثغرة من يوم اكتشافها إلى يوم إغلاقها، ومن يحق له قبول خطرها (الفصل 8، أمن الأنظمة ونقاط النهاية)
-- تمرين على شركة متخيلة فيها 36 نتيجة: ما الذي يصلح هذا الأسبوع (الفصل 8، أمن الأنظمة ونقاط النهاية)
-
-في [صفحة عن الأداة](https://siteq8.github.io/Marsad/about/ar/) موضع كل إضافة من فصول الكتاب.
+مرصد من عمل [علي العنزي](https://3li.info)، وهو مهندس وقيادي في أمن المعلومات في الكويت، و[هذه بقية أدواتي](https://github.3li.info/ar/).
 
 <br clear="both">
 
