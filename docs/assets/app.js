@@ -76,7 +76,7 @@
             el('td', {}, r.title, known(r.cve, r.cvss_score, r.first_seen)),
             el('td', { 'data-h': 'Asset', class: 'whole-name' }, r.asset),
             el('td', { 'data-h': 'Severity' }, level(r.severity)),
-            el('td', { 'data-h': 'State', class: r.overdue ? 'late' : undefined }, el('span', { class: 'whole-name' }, STATES[r.status] + (r.overdue ? ',' : '')), r.overdue ? ' late' : '')))) : el('p', { class: 'none' }, 'Nothing is open.' + (t.assets ? '' : ' Import a scan to begin.')),
+            el('td', { 'data-h': 'State', class: r.overdue ? 'late' : undefined }, el('span', {}, el('span', { class: 'whole-name' }, STATES[r.status] + (r.overdue ? ',' : '')), r.overdue ? ' late' : ''))))) : el('p', { class: 'none' }, 'Nothing is open.' + (t.assets ? '' : ' Import a scan to begin.')),
           d.top_risks.length > 0 && el('p', { class: 'note' }, ORDER) || ''),
         el('section', { id: 'levels' }, el('h3', {}, 'Open by severity'),
           el('ul', { class: 'bars' }, ...LEVELS.map((l) => el('li', { class: l }, el('span', {}, l), el('b', {}, String(d.by_severity[l] || 0)), el('i', { style: '--w: ' + (d.by_severity[l] || 0) / most })))),
